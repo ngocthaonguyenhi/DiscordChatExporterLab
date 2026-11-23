@@ -45,7 +45,38 @@ export function normalizeChannel(channel) {
   if (!name && Array.isArray(channel.recipients)) {
     name = channel.recipients.map(displayName).join(", ");
   }
-  return { id: channel.id, type: channel.type, name: name || channel.id, topic: channel.topic || null };
+  let iconUrl = null;
+  if (channel.icon) {
+    iconUrl = `${CDN}/channel-icons/${channel.id}/${channel.icon}.png?size=128`;
+  } else if (Array.isArray(channel.recipients) && channel.recipients.length === 1) {
+    iconUrl = avatarUrl(channel.recipients[0]);
+  }
+  return {
+    id: channel.id,
+    type: channel.type,
+    name: name || channel.id,
+    topic: channel.topic || null,
+    guild_id: channel.guild_id || null,
+    icon_url: iconUrl,
+  };
+}
+
+/** Server icon URL (or null when the server has no icon). */
+export function guildIconUrl(guild) {
+  if (!guild || !guild.id || !guild.icon) return null;
+  const ext = String(guild.icon).startsWith("a_") ? "gif" : "png";
+  return `${CDN}/icons/${guild.id}/${guild.icon}.${ext}?size=128`;
+}
+
+/** Up to two initials for a name, used when there is no icon. */
+export function initials(name) {
+  const words = String(name || "?")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length) return [...String(name || "").trim()][0] || "?";
+  return (words.length === 1 ? [...words[0]].slice(0, 2).join("") : [...words[0]][0] + [...words[1]][0]).toUpperCase();
 }
 
 // ---------------------------------------------------------------------------

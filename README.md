@@ -1,65 +1,74 @@
-# Discord Message Exporter
+# Message Exporter for Discord
 
-An open-source (MIT), local-only Chrome/Edge extension that exports the messages of a Discord channel or DM to **HTML**, **JSON**, **CSV** or **TXT**.
+An open-source (MIT), local-only Chrome/Edge/Brave extension that exports messages from a Discord channel or DM to **HTML**, **JSON**, **CSV**, or **TXT**.
 
-- No build step, no dependencies, no tracking, no accounts, no paywall.
-- Only two permissions: `storage` (remember your settings) and access to `https://discord.com/*`.
-- Your session token is kept in memory only and is sent **only** to `discord.com`.
+- **100% local & zero telemetry**: no build step, no external dependencies, no accounts, no analytics, no paywall.
+- **Minimal permissions**: only `storage` (remember your preferences) and `https://discord.com/*`.
+- **Memory-only token handling**: your session token stays in isolated memory and is never written to the DOM or sent anywhere other than `discord.com`.
+- **Independent project**: original clean-room codebase and visual identity (graphite + teal/sky palette). Not affiliated with or endorsed by Discord Inc.
 
 > [!WARNING]
 > Exporting uses your own Discord session to call Discord's API. Automating a user account may violate
 > [Discord's Terms of Service](https://discord.com/terms) and could get your account limited or banned.
 > Use it at your own risk and only on conversations you are allowed to archive.
 
+## Features
+
+- **Quick Popup**: auto-detects the open server/channel or DM (with icon & name), format tiles (`HTML`, `JSON`, `CSV`, `TXT`), segmented time-range presets (`All`, `24h`, `7 days`, `30 days`, `Custom`), message limit, and auto-download toggle.
+- **Live Export Dashboard**:
+  - **Pause / Resume** and **Stop** (save partial export at any point).
+  - Live progress bar, elapsed timer, and real-time counters (**Messages**, **Attachments**, **Participants**, **Messages/sec**).
+  - Instant snapshot downloads in any format + **Attachment links (`.txt`)** export, even while fetching is still running or paused.
+  - Built-in **Live Preview** pane and **Dark / Light** theme switcher.
+- **Standalone HTML Archive**:
+  - Zero JavaScript (`Content-Security-Policy: default-src 'none'`) for safe offline viewing.
+  - Sticky glassmorphic top bar with **Jump to date** menu, `↑ Top` / `↓ End` shortcuts, and a pure-CSS **Dark / Light** theme toggle.
+  - Hero summary card with server/channel icon, topic, date span, stat chips, and collapsible **Participants** breakdown.
+  - Rich rendering for replies, markdown, code blocks, mentions, custom/jumbo emojis, spoilers, polls, forwarded messages, embeds, attachments, stickers, reactions, and print-ready styles.
+
 ## Install (developer mode)
 
 1. Download or clone this repository.
-2. Open `chrome://extensions` (or `edge://extensions`).
+2. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
 3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the `discord-message-exporter` folder.
+4. Click **Load unpacked** and select this repository folder.
 5. Reload any open Discord tabs.
 
-Requires Chrome/Edge 111 or newer.
+Requires Chromium 111 or newer.
 
-## Packaging
+## Packaging & Testing
 
-Only Python 3.8+ is needed (no Node.js, no dependencies):
+Only Python 3.8+ is needed to validate and package (no Node.js or third-party packages required):
 
 ```sh
-python3 scripts/package.py --check   # validate only
+python3 scripts/package.py --check   # validate manifest, HTML refs, ES module imports & PNG sizes
 python3 scripts/package.py           # validate + build dist/discord-message-exporter-<version>.zip
-python3 scripts/make_icons.py        # regenerate icons/ (only if you change the design)
+python3 scripts/make_icons.py        # regenerate icons/ (pure Python stdlib, 4x4 supersampled)
 ```
 
-The validator fails the build if any file referenced by `manifest.json`, an HTML page
-(`<script src>`, `<link href>`) or an ES-module `import` is missing from the package,
-or if an icon is not a PNG of the declared size. The resulting `.zip` can be uploaded
-to the Chrome Web Store, or unzipped and loaded with **Load unpacked**.
+To run the 73-case test suite (markdown, XSS/CSP escaping, HTML/JSON/CSV/TXT formatters):
+
+```sh
+node tests/run.mjs                   # with Node 18+ (also updates tests/output/sample.*)
+# Or without Node.js: serve the repo (`python3 -m http.server`) and open /tests/browser.html
+```
 
 > [!NOTE]
 > Chrome only installs `.crx` files that come from the Web Store. To install locally,
 > use **Load unpacked** on the folder (or on the unzipped `dist/*.zip`).
 
-## Usage
-
-1. Open a channel or DM on https://discord.com/channels/...
-2. Click the extension icon.
-3. Pick formats, an optional date range and an optional message limit.
-4. Click **Export**. A progress tab opens; files download automatically when finished.
-   You can press **Stop and save what's fetched** at any time to get a partial export.
-
 ## Output formats
 
 | Format | Contents |
 | ------ | -------- |
-| HTML   | Self-contained page styled like Discord: avatars, replies, images/videos, embeds, reactions. |
-| JSON   | Normalized messages plus channel/server metadata. Best for further processing. |
-| CSV    | One row per message (UTF-8 with BOM, safe against spreadsheet formula injection). |
-| TXT    | Plain-text transcript. |
+| HTML   | Self-contained, zero-JS archive page with hero summary, date jumper, CSS theme switch, replies, media, embeds, polls, and reactions. |
+| JSON   | Normalized messages plus channel, server, role, and range metadata. Best for further processing. |
+| CSV    | One row per message (UTF-8 with BOM, hardened against spreadsheet formula injection). |
+| TXT    | Clean plain-text transcript (plus optional tab-separated attachment URL list from the export dashboard). |
 
-Attachments are linked to Discord's CDN, not downloaded. CDN links expire after some time.
+Attachments link to Discord's CDN and are not bulk-downloaded automatically; CDN links expire after some time.
 
-## How it works
+## Architecture
 
 ```
 discord.com page
@@ -67,40 +76,31 @@ discord.com page
         │ window.postMessage
   └─ src/content.js  (isolated)    keeps the token in memory, answers only this extension
         │ chrome.tabs.sendMessage
-popup/      choose channel, formats, range  → opens export/export.html
-export/     fetches /channels/{id}/messages page by page (rate-limit aware) and builds files
-src/lib/    api.js (REST client), formatters.js (HTML/JSON/CSV/TXT), util.js
+popup/      choose formats, time range presets & options → opens export/export.html
+export/     rate-limit-aware fetcher with pause/resume, live stats, snapshot downloads & preview
+src/lib/    api.js (REST client), normalize.js, markdown.js, html.js, formatters.js, util.js
+src/ui/     theme.css (shared graphite + teal/sky design system), dom.js
 icons/      extension icons (generated by scripts/make_icons.py)
 scripts/    package.py (validate + zip), make_icons.py — not shipped in the package
 ```
 
-## Improvements over the extension this replaces
+## License & Disclaimer
 
-- Token is **not** written to the DOM (the old one stored it in `document.body[data-token]`, readable by any script on the page).
-- No Supabase, Sentry or analytics; nothing leaves your machine except requests to Discord.
-- Dropped unnecessary permissions (`tabs`, `scripting`, `identity`, `cdn.discordapp.com`).
-- Handles HTTP 429 / `X-RateLimit-*` headers and server errors with retries.
-- Fixed the missing `contents.*.css` reference in the manifest.
-- HTML output is escaped and protected by a strict Content-Security-Policy.
-
-## Contributing
-
-Pull requests are welcome. Everything is plain ES modules, so just edit and click **Reload** on `chrome://extensions`.
-
-## License
-
-[MIT](LICENSE)
+Released under the [MIT License](LICENSE).
+This project is an independent open-source tool and is **not affiliated with, associated with, authorized by, or endorsed by Discord Inc.**
 
 ---
 
 ## Tiếng Việt
 
-Tiện ích mã nguồn mở (MIT) để xuất tin nhắn Discord ra HTML, JSON, CSV, TXT. Mọi thứ chạy trên máy bạn, không gửi dữ liệu đi đâu ngoài discord.com.
+Tiện ích mã nguồn mở (MIT) chạy hoàn toàn cục bộ trên trình duyệt để xuất tin nhắn kênh hoặc DM trên Discord sang **HTML**, **JSON**, **CSV**, **TXT**. Thiết kế giao diện và mã nguồn độc lập hoàn toàn (bảng màu Graphite + Teal/Sky), không liên kết hay trực thuộc Discord Inc.
 
-**Cài đặt:** mở `chrome://extensions` → bật *Developer mode* → *Load unpacked* → chọn thư mục `discord-message-exporter` → tải lại tab Discord.
+- **Giao diện Popup mới**: tự nhận diện tên & biểu tượng server/kênh ở tab hiện tại, chọn nhanh định dạng và mốc thời gian (`All`, `24h`, `7 days`, `30 days`, `Custom`), giới hạn số tin nhắn và tuỳ chọn tự động tải file.
+- **Trang Export trực quan**: hỗ trợ **Pause / Resume** (tạm dừng/tiếp tục), **Stop** (dừng và giữ phần đã tải), thanh tiến trình, bộ đếm thời gian thực (tin nhắn, tệp đính kèm, người tham gia, tốc độ tải), tải nhanh từng định dạng hoặc danh sách link đính kèm (`.txt`), chuyển đổi giao diện **Dark / Light** và khung **Live Preview** xem trước trực tiếp.
+- **File HTML xuất ra**: độc lập 100%, không dùng JavaScript (bảo vệ bằng `CSP default-src 'none'`), có thanh điều hướng nhảy theo ngày (`Jump to date`), nút đổi giao diện Sáng/Tối thuần CSS, thẻ tổng quan kênh + danh sách người tham gia, hỗ trợ đầy đủ reply, embed, poll, spoiler, emoji, reaction và in ấn.
 
-**Đóng gói:** chạy `python3 scripts/package.py` để kiểm tra và tạo file `dist/discord-message-exporter-<version>.zip` (dùng để đăng lên Chrome Web Store).
+**Cài đặt:** mở `chrome://extensions` → bật *Developer mode* → *Load unpacked* → chọn thư mục dự án → tải lại tab Discord (`F5`).
 
-**Sử dụng:** mở một kênh/DM trên Discord → bấm biểu tượng tiện ích → chọn định dạng, khoảng thời gian → **Export**.
+**Đóng gói:** chạy `python3 scripts/package.py` để kiểm tra toàn bộ liên kết/module và tạo file `dist/discord-message-exporter-<version>.zip`.
 
-**Lưu ý:** việc dùng token tài khoản để gọi API có thể vi phạm Điều khoản của Discord. Tự chịu rủi ro khi sử dụng.
+**Lưu ý:** việc dùng phiên đăng nhập cá nhân để gọi API có thể vi phạm Điều khoản Dịch vụ của Discord. Hãy tự cân nhắc rủi ro và chỉ sao lưu các cuộc trò chuyện bạn được phép truy cập.

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Message Exporter - tests</title>
+  <style>
+    body { margin: 0; font: 14px/1.5 system-ui, sans-serif; background: #0d0f14; color: #dde0e8; }
+    header { padding: 12px 16px; border-bottom: 1px solid #282d39; }
+    #summary.ok { color: #34d399; } #summary.fail { color: #f87171; }
+    pre { margin: 0; padding: 12px 16px; white-space: pre-wrap; color: #f87171; }
+    iframe { display: block; width: 100%; height: 80vh; border: 0; border-top: 1px solid #282d39; }
+  </style>
+</head>
+<body>
+  <!-- Browser test runner for machines without Node.js.
+       Serve the repository root (e.g. `python3 -m http.server`) and open /tests/browser.html. -->
+  <header><strong id="summary">Running…</strong></header>
+  <pre id="log"></pre>
+  <iframe id="sample" title="Sample HTML export" sandbox="allow-popups"></iframe>
+  <script type="module">
+    import { runTests } from "./cases.mjs";
+    const { passed, failed, log, outputs } = runTests();
+    const summary = document.getElementById("summary");
+    summary.textContent = `${passed} passed, ${failed} failed`;
+    summary.className = failed ? "fail" : "ok";
+    document.getElementById("log").textContent = log.join("\n");
+    document.getElementById("sample").srcdoc = outputs.html;
+    document.title = `${failed ? "FAIL" : "PASS"} ${passed}/${passed + failed}`;
+  </script>
+</body>
+</html>

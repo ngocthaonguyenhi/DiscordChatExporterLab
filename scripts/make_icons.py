@@ -4,7 +4,8 @@
 Pure standard library (no Pillow needed): the icon is rasterized with
 4x4 supersampling and written as an RGBA PNG.
 
-Design: Discord-blurple rounded square with a white "download" arrow.
+Design: rounded square with a teal -> sky diagonal gradient and a white
+"download" arrow (the project's own palette, see src/ui/theme.css).
 """
 import pathlib
 import struct
@@ -15,7 +16,8 @@ OUT_DIR = ROOT / "icons"
 SIZES = (16, 32, 48, 128)
 SUPERSAMPLE = 4
 
-BG = (88, 101, 242)  # #5865F2
+BG_FROM = (20, 184, 166)  # #14B8A6 (top-left)
+BG_TO = (14, 165, 233)  # #0EA5E9 (bottom-right)
 FG = (255, 255, 255)
 
 
@@ -70,7 +72,9 @@ def render(size):
             alpha = bg_hits / total
             if bg_hits:
                 t = fg_hits / bg_hits
-                color = [round(BG[i] * (1 - t) + FG[i] * t) for i in range(3)]
+                g = ((px + 0.5) / size + (py + 0.5) / size) / 2
+                bg = [BG_FROM[i] * (1 - g) + BG_TO[i] * g for i in range(3)]
+                color = [round(bg[i] * (1 - t) + FG[i] * t) for i in range(3)]
             else:
                 color = [0, 0, 0]
             row += bytes(color + [round(alpha * 255)])

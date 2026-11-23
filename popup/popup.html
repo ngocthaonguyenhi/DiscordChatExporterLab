@@ -2,46 +2,95 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Discord Message Exporter</title>
+  <title>Message Exporter for Discord</title>
+  <link rel="stylesheet" href="../src/ui/theme.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1>Discord Message Exporter</h1>
-  <div id="status" class="status" hidden></div>
+  <header class="top">
+    <span class="logo" aria-hidden="true">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+    </span>
+    <div class="top-text">
+      <strong>Message Exporter</strong>
+      <span id="version" class="muted">local-only</span>
+    </div>
+  </header>
 
-  <form id="form" hidden>
-    <div class="field">
-      <span class="label">Channel</span>
-      <code id="channel"></code>
+  <!-- Loading / error / hint state -->
+  <section id="state" class="state">
+    <div id="state-notice" class="notice info">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+      <div><strong id="state-title">Connecting…</strong><p id="state-text">Looking for an open Discord channel in this tab.</p></div>
+    </div>
+    <button id="state-action" class="btn btn-block" type="button" hidden></button>
+  </section>
+
+  <form id="form" hidden novalidate>
+    <div class="target card">
+      <div id="target-icon" class="avatar-box" aria-hidden="true">#</div>
+      <div class="target-text">
+        <span id="target-guild" class="muted">Loading…</span>
+        <strong id="target-channel">—</strong>
+      </div>
+      <span class="target-badge" title="Detected from the current tab">Current tab</span>
     </div>
 
-    <fieldset class="field">
-      <legend class="label">Formats</legend>
-      <label><input type="checkbox" name="format" value="html" checked> HTML</label>
-      <label><input type="checkbox" name="format" value="json" checked> JSON</label>
-      <label><input type="checkbox" name="format" value="csv"> CSV</label>
-      <label><input type="checkbox" name="format" value="txt"> TXT</label>
-    </fieldset>
+    <div class="group">
+      <span class="label">Formats</span>
+      <div class="tiles">
+        <label class="tile"><input type="checkbox" name="format" value="html" checked><span class="tile-body"><b>HTML</b><small>Chat page</small></span></label>
+        <label class="tile"><input type="checkbox" name="format" value="json" checked><span class="tile-body"><b>JSON</b><small>Full data</small></span></label>
+        <label class="tile"><input type="checkbox" name="format" value="csv"><span class="tile-body"><b>CSV</b><small>Spreadsheet</small></span></label>
+        <label class="tile"><input type="checkbox" name="format" value="txt"><span class="tile-body"><b>TXT</b><small>Plain text</small></span></label>
+      </div>
+    </div>
 
-    <label class="field">
-      <span class="label">From (optional)</span>
-      <input type="datetime-local" id="after">
+    <div class="group">
+      <span class="label">Time range</span>
+      <div class="seg" role="radiogroup" aria-label="Time range">
+        <label><input type="radio" name="range" value="all" checked><span>All</span></label>
+        <label><input type="radio" name="range" value="1d"><span>24h</span></label>
+        <label><input type="radio" name="range" value="7d"><span>7 days</span></label>
+        <label><input type="radio" name="range" value="30d"><span>30 days</span></label>
+        <label><input type="radio" name="range" value="custom"><span>Custom</span></label>
+      </div>
+      <div id="custom-range" class="custom" hidden>
+        <label><span class="sub">From</span><input class="input" type="datetime-local" id="after"></label>
+        <label><span class="sub">To</span><input class="input" type="datetime-local" id="before"></label>
+      </div>
+    </div>
+
+    <div class="group row">
+      <label class="limit">
+        <span class="label">Max messages</span>
+        <input class="input" type="number" id="limit" min="0" step="100" value="0" placeholder="0 = no limit">
+      </label>
+      <p class="hint muted">0 = everything in range</p>
+    </div>
+
+    <label class="switch">
+      <input type="checkbox" id="auto" checked>
+      <span class="track" aria-hidden="true"></span>
+      <span>Download files automatically when finished</span>
     </label>
 
-    <label class="field">
-      <span class="label">To (optional)</span>
-      <input type="datetime-local" id="before">
-    </label>
+    <div id="form-error" class="notice error" hidden>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+      <p id="form-error-text"></p>
+    </div>
 
-    <label class="field">
-      <span class="label">Max messages (0 = all)</span>
-      <input type="number" id="limit" min="0" step="1" value="0">
-    </label>
-
-    <button type="submit" id="submit">Export</button>
+    <button type="submit" id="submit" class="btn btn-primary btn-block">
+      Start export
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+    </button>
   </form>
 
-  <p class="footer">Runs locally. Your token never leaves your browser except to discord.com.</p>
+  <footer class="foot">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <span>Runs on your device · Not affiliated with Discord Inc.</span>
+  </footer>
+
   <script type="module" src="popup.js"></script>
 </body>
 </html>

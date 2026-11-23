@@ -2,29 +2,117 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Exporting… - Discord Message Exporter</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exporting… - Message Exporter</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="../src/ui/theme.css">
   <link rel="stylesheet" href="export.css">
 </head>
 <body>
-  <main>
-    <h1>Discord Message Exporter</h1>
-    <p id="target" class="muted">Preparing…</p>
+  <header class="appbar">
+    <span class="logo" aria-hidden="true">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+    </span>
+    <strong>Message Exporter</strong>
+    <span class="crumb muted">/ Export</span>
+    <span class="spacer"></span>
+    <span class="appbar-note muted">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      Local-only · keep Discord tab open · unaffiliated with Discord Inc.
+    </span>
+    <button id="theme-btn" class="btn btn-ghost theme-btn" type="button" title="Toggle light/dark theme">
+      <span id="theme-label">Theme</span>
+    </button>
+  </header>
 
-    <div class="card">
-      <div class="count"><span id="count">0</span> messages</div>
-      <div id="oldest" class="muted"></div>
-      <progress id="progress"></progress>
-      <p id="status"></p>
-      <button id="cancel" type="button">Stop and save what's fetched</button>
-    </div>
+  <main class="layout">
+    <section class="col">
+      <!-- Channel -->
+      <div class="card channel">
+        <div id="icon" class="avatar-box big" aria-hidden="true">#</div>
+        <div class="channel-text">
+          <span id="guild" class="muted">Preparing…</span>
+          <h1 id="channel">Loading channel</h1>
+          <p id="topic" class="channel-topic muted" hidden></p>
+          <div class="channel-meta">
+            <span id="range" class="tag">All time</span>
+            <a id="link" class="tag link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+              Open in Discord
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
 
-    <div id="downloads" class="card" hidden>
-      <h2>Files</h2>
-      <ul id="files"></ul>
-    </div>
+      <!-- Status + progress -->
+      <div class="card status">
+        <div class="status-head">
+          <span id="pill" class="pill"><span class="dot"></span><span id="pill-text">Starting</span></span>
+          <span id="elapsed" class="muted mono">00:00</span>
+          <span class="spacer"></span>
+          <button id="pause" class="btn btn-warn" type="button" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14"/><path d="M15 5v14"/></svg>
+            <span>Pause</span>
+          </button>
+          <button id="stop" class="btn btn-danger" type="button" disabled title="Stop and keep what has been fetched">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            <span>Stop</span>
+          </button>
+        </div>
+        <div class="progress-row">
+          <span class="muted">Progress</span>
+          <span id="percent" class="mono">0%</span>
+        </div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar">
+          <div id="bar-fill" class="bar-fill"></div>
+        </div>
+        <p id="status" class="status-text muted">Connecting to Discord…</p>
+      </div>
 
-    <p class="muted small">Keep the Discord tab open until the export finishes.</p>
+      <!-- Stats -->
+      <div class="stats">
+        <div class="card stat"><span class="stat-value mono" id="count">0</span><span class="stat-label">Messages</span></div>
+        <div class="card stat"><span class="stat-value mono" id="attachments">0</span><span class="stat-label">Attachments</span></div>
+        <div class="card stat"><span class="stat-value mono" id="people">0</span><span class="stat-label">Participants</span></div>
+        <div class="card stat"><span class="stat-value mono" id="speed">—</span><span class="stat-label">Messages / sec</span></div>
+      </div>
+
+      <!-- Downloads -->
+      <div class="card downloads">
+        <div class="downloads-head">
+          <span class="label">Download</span>
+          <span id="downloads-hint" class="muted">Available once messages arrive</span>
+        </div>
+        <div class="dl-grid">
+          <button class="dl" type="button" data-format="html" disabled><span class="dl-ext">HTML</span><span class="dl-sub">Chat page</span></button>
+          <button class="dl" type="button" data-format="json" disabled><span class="dl-ext">JSON</span><span class="dl-sub">Full data</span></button>
+          <button class="dl" type="button" data-format="csv" disabled><span class="dl-ext">CSV</span><span class="dl-sub">Spreadsheet</span></button>
+          <button class="dl" type="button" data-format="txt" disabled><span class="dl-ext">TXT</span><span class="dl-sub">Plain text</span></button>
+        </div>
+        <button id="dl-links" class="btn btn-ghost links-btn" type="button" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+          <span id="dl-links-label">Attachment links (.txt)</span>
+        </button>
+        <ul id="files" class="files"></ul>
+      </div>
+    </section>
+
+    <!-- Live preview -->
+    <section class="card preview">
+      <div class="preview-head">
+        <strong>Live preview</strong>
+        <span id="preview-count" class="muted">Waiting for messages</span>
+      </div>
+      <div class="preview-body">
+        <div id="preview-empty" class="preview-empty">
+          <div class="spinner" aria-hidden="true"></div>
+          <span class="muted">Messages will appear here as they are fetched.</span>
+        </div>
+        <iframe id="preview" title="Preview of exported messages" sandbox="allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+      </div>
+    </section>
   </main>
+
   <script type="module" src="export.js"></script>
 </body>
 </html>
