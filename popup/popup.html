@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Discord Message Exporter</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>Discord Message Exporter</h1>
+  <div id="status" class="status" hidden></div>
+
+  <form id="form" hidden>
+    <div class="field">
+      <span class="label">Channel</span>
+      <code id="channel"></code>
+    </div>
+
+    <fieldset class="field">
+      <legend class="label">Formats</legend>
+      <label><input type="checkbox" name="format" value="html" checked> HTML</label>
+      <label><input type="checkbox" name="format" value="json" checked> JSON</label>
+      <label><input type="checkbox" name="format" value="csv"> CSV</label>
+      <label><input type="checkbox" name="format" value="txt"> TXT</label>
+    </fieldset>
+
+    <label class="field">
+      <span class="label">From (optional)</span>
+      <input type="datetime-local" id="after">
+    </label>
+
+    <label class="field">
+      <span class="label">To (optional)</span>
+      <input type="datetime-local" id="before">
+    </label>
+
+    <label class="field">
+      <span class="label">Max messages (0 = all)</span>
+      <input type="number" id="limit" min="0" step="1" value="0">
+    </label>
+
+    <button type="submit" id="submit">Export</button>
+  </form>
+
+  <p class="footer">Runs locally. Your token never leaves your browser except to discord.com.</p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

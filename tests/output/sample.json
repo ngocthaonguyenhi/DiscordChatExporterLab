@@ -1,0 +1,532 @@
+{
+  "exporter": "discord-message-exporter",
+  "exported_at": "2026-11-23T05:00:00Z",
+  "partial": false,
+  "guild": {
+    "id": "777777777777777777",
+    "name": "Test Server"
+  },
+  "channel": {
+    "id": "555555555555555555",
+    "type": 0,
+    "name": "general",
+    "topic": "Talk about **anything**"
+  },
+  "range": {
+    "after": null,
+    "before": null
+  },
+  "roles": {
+    "333333333333333333": {
+      "name": "Moderator",
+      "color": 3447003
+    },
+    "444444444444444444": {
+      "name": "@everyone",
+      "color": 0
+    }
+  },
+  "channels": {
+    "555555555555555555": "general"
+  },
+  "message_count": 10,
+  "messages": [
+    {
+      "id": "1000000000000000001",
+      "type": 7,
+      "timestamp": "2026-11-20T08:00:00Z",
+      "edited_timestamp": null,
+      "pinned": false,
+      "author": {
+        "id": "222222222222222222",
+        "username": "bob",
+        "global_name": null,
+        "bot": false,
+        "avatar_url": "https://cdn.discordapp.com/avatars/222222222222222222/abc.png?size=64"
+      },
+      "content": "",
+      "mentions": {},
+      "mention_roles": [],
+      "mention_everyone": false,
+      "attachments": [],
+      "embeds": [],
+      "stickers": [],
+      "reactions": [],
+      "reference": null,
+      "reply_to": null,
+      "referenced": null,
+      "forwarded": null,
+      "interaction": null,
+      "poll": null,
+      "thread": null
+    },
+    {
+      "id": "1000000000000000002",
+      "type": 0,
+      "timestamp": "2026-11-20T08:01:00Z",
+      "edited_timestamp": null,
+      "pinned": false,
+      "author": {
+        "id": "111111111111111111",
+        "username": "alice",
+        "global_name": "Alice",
+        "bot": false,
+        "avatar_url": "https://cdn.discordapp.com/embed/avatars/1.png"
+      },
+      "content": "Hello <@222222222222222222>, read the **rules** in <#555555555555555555> ||spoiler||\n> quoted",
+      "mentions": {
+        "222222222222222222": "bob"
+      },
+      "mention_roles": [],
+      "mention_everyone": false,
+      "attachments": [],
+      "embeds": [],
+      "stickers": [],
+      "reactions": [
+        {
+          "emoji": "👍",
+          "emoji_id": null,
+          "animated": false,
+          "count": 3
+        },
+        {
+          "emoji": ":blob:",
+          "emoji_id": "123456789012345678",
+          "animated": false,
+          "count": 1
+        }
+      ],
+      "reference": null,
+      "reply_to": null,
+      "referenced": null,
+      "forwarded": null,
+      "interaction": null,
+      "poll": null,
+      "thread": null
+    },
+    {
+      "id": "1000000000000000003",
+      "type": 0,
+      "timestamp": "2026-11-20T08:02:00Z",
+      "edited_timestamp": "2026-11-20T08:03:00Z",
+      "pinned": false,
+      "author": {
+        "id": "111111111111111111",
+        "username": "alice",
+        "global_name": "Alice",
+        "bot": false,
+        "avatar_url": "https://cdn.discordapp.com/embed/avatars/1.png"
+      },
+      "content": "😀😀",
+      "mentions": {},
+      "mention_roles": [],
+      "mention_everyone": false,
+      "attachments": [],
+      "embeds": [],
+      "stickers": [],
+      "reactions": [],
+      "reference": null,
+      "reply_to": null,
+      "referenced": null,
+      "forwarded": null,
+      "interaction": null,
+      "poll": null,
+      "thread": null
+    },
+    {
+      "id": "1000000000000000004",
+      "type": 19,
+      "timestamp": "2026-11-20T08:05:00Z",
+      "edited_timestamp": null,
+      "pinned": false,
+      "author": {
+        "id": "222222222222222222",
+        "username": "bob",
+        "global_name": null,
+        "bot": false,
+        "avatar_url": "https://cdn.discordapp.com/avatars/222222222222222222/abc.png?size=64"
+      },
+      "content": "replying",
+      "mentions": {},
+      "mention_roles": [],
+      "mention_everyone": false,
+      "attachments": [
+        {
+          "id": "1",
+          "filename": "cat.png",
+          "description": null,
+          "url": "https://cdn.discordapp.com/attachments/1/1/cat.png",
+          "proxy_url": null,
+          "size": 2048,
+          "content_type": "image/png",
+          "width": null,
+          "height": null,
+          "spoiler": false
+        },
+        {
+          "id": "2",
+          "filename": "SPOILER_x.png",
+          "description": null,
+          "url": "https://cdn.discordapp.com/attachments/1/2/x.png",
+          "proxy_url": null,
+          "size": 10,
+          "content_type": "image/png",
+          "width": null,
+          "height": null,
+          "spoiler": true
+        },
+        {
+          "id": "3",
+          "filename": "notes.txt",
+          "description": null,
+          "url": "https://cdn.discordapp.com/attachments/1/3/notes.txt",
+          "proxy_url": null,
+          "size": 5000,
+          "content_type": "text/plain",
+          "width": null,
+          "height": null,
+          "spoiler": false
+        }
+      ],
+      "embeds": [],
+      "stickers": [],
+      "reactions": [],
+      "reference": {
+        "type": 0,
+        "message_id": "1000000000000000002",
+        "channel_id": null,
+        "guild_id": null
+      },
+      "reply_to": "1000000000000000002",
+      "referenced": {
+        "id": "1000000000000000002",
+        "author": {
+          "id": "111111111111111111",
+          "username": "alice",
+          "global_name": "Alice",
+          "bot": false,
+          "avatar_url": "https://cdn.discordapp.com/embed/avatars/1.png"
+        },
+        "content": "Hello <@222222222222222222>",
+        "mentions": {
+          "222222222222222222": "bob"
+        },
+        "has_attachments": false
+      },
+      "forwarded": null,
+      "interaction": null,
+      "poll": null,
+      "thread": null
+    },
+    {
+      "id": "1000000000000000005",
+      "type": 20,
+      "timestamp": "2026-11-20T08:06:00Z",
+      "edited_timestamp": null,
+      "pinned": false,
+      "author": {
+        "id": "666666666666666666",
+        "username": "helper",
+        "global_name": null,
+        "bot": true,
+        "avatar_url": "https://cdn.discordapp.com/embed/avatars/3.png"
+      },
+      "content": "",
+      "mentions": {},
+      "mention_roles": [],
+      "mention_everyone": false,
+      "attachments": [],
+      "embeds": [
+        {
+          "type": "rich",
+          "title": "Server **stats**",
+          "description": "Line with <@111111111111111111> and [link](https://example.com)",
+          "url": "https://example.com/stats",
+          "color": 5763719,
+          "timestamp": "2026-11-20T08:06:00Z",
+          "author": {
+            "name": "Stats Bot",
+            "url": null,
+            "icon_url": "https://example.com/i.png"
+          },
+          "provider": null,
+          "footer": {
+            "text": "Updated",
+            "icon_url": null
+          },
+          "fields": [
+            {
+              "name": "Members",
+              "value": "120",
+              "inline": true
+            },
+            {
+              "name": "Online",
+              "value": "42",
+              "inline": true
+            },
+            {
+              "name": "Note",
+              "value": "`code` here",
+              "inline": false
+            }
+          ],
+          "thumbnail": {
+            "url": "https://example.com/t.png",
+            "proxy_url": null,
+            "width": null,
+            "height": null
+          },
+          "image": {
+            "url": "https://example.com/big.png",
+            "proxy_url": null,
+            "width": null,
+            "height": null
+          },
+          "video": null
+        }
+      ],
+      "stickers": [],
+      "reactions": [],
+      "reference": null,
+      "reply_to": null,
+      "referenced": null,
+      "forwarded": null,
+      "interaction": {
+        "name": "stats",
+        "user": {
+          "id": "111111111111111111",
+          "username": "alice",
+          "global_name": "Alice",
+          "bot": false,
+          "avatar_url": "https://cdn.discordapp.com/embed/avatars/1.png"
+        }
+      },
+      "poll": null,
+      "thread": null
+    },
+    {
+      "id": "1000000000000000006",
+      "type": 0,
+      "timestamp": "2026-11-21T09:00:00Z",
+      "edited_timestamp": null,
+      "pinned": false,
+      "author": {
+        "id": "111111111111111111",
+        "username": "alice",
+        "global_name": "Alice",
+        "bot": false,
+        "avatar_url": "https://cdn.discordapp.com/embed/avatars/1.png"
+      },
+      "content": "https://example.com/funny.gif",
+      "mentions": {},
+      "mention_roles": [],
+      "mention_everyone": false,
+      "attachments": [],
+      "embeds": [
+        {
+          "type": "gifv",
+          "title": null,
+          "description": null,
+          "url": "https://example.com/funny.gif",
+          "color": null,
+          "timestamp": null,
+          "author": null,
+          "provider": null,
+          "footer": null,
+          "fields": [],
+          "thumbnail": null,
+          "image": null,
+          "video": {
+            "url": "https://example.com/funny.mp4",
+            "proxy_url": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ],
+      "stickers": [],
+      "reactions": [],
+      "reference": null,
+      "reply_to": null,
+      "referenced": null,
+      "forwarded": null,
+      "interaction": null,
+      "poll": null,
+      "thread": null
+    },
+    {
+      "id": "1000000000000000007",
+      "type": 0,
+      "timestamp": "2026-11-21T09:01:00Z",
+      "edited_timestamp": null,
+      "pinned": false,
+      "author": {
+        "id": "222222222222222222",
+        "username": "bob",
+        "global_name": null,
+        "bot": false,
+        "avatar_url": "https://cdn.discordapp.com/avatars/222222222222222222/abc.png?size=64"
+      },
+      "content": "",
+      "mentions": {},
+      "mention_roles": [],
+      "mention_everyone": false,
+      "attachments": [],
+      "embeds": [],
+      "stickers": [],
+      "reactions": [],
+      "reference": null,
+      "reply_to": null,
+      "referenced": null,
+      "forwarded": null,
+      "interaction": null,
+      "poll": {
+        "question": "Best color?",
+        "allow_multiselect": false,
+        "expiry": null,
+        "finalized": true,
+        "answers": [
+          {
+            "id": 1,
+            "text": "Blue",
+            "emoji": {
+              "id": null,
+              "name": "🔵",
+              "animated": false
+            },
+            "count": 3
+          },
+          {
+            "id": 2,
+            "text": "Red",
+            "emoji": null,
+            "count": 1
+          }
+        ]
+      },
+      "thread": null
+    },
+    {
+      "id": "1000000000000000008",
+      "type": 0,
+      "timestamp": "2026-11-21T09:02:00Z",
+      "edited_timestamp": null,
+      "pinned": false,
+      "author": {
+        "id": "111111111111111111",
+        "username": "alice",
+        "global_name": "Alice",
+        "bot": false,
+        "avatar_url": "https://cdn.discordapp.com/embed/avatars/1.png"
+      },
+      "content": "",
+      "mentions": {},
+      "mention_roles": [],
+      "mention_everyone": false,
+      "attachments": [],
+      "embeds": [],
+      "stickers": [],
+      "reactions": [],
+      "reference": {
+        "type": 1,
+        "message_id": "9",
+        "channel_id": null,
+        "guild_id": null
+      },
+      "reply_to": null,
+      "referenced": null,
+      "forwarded": {
+        "content": "forwarded **text**",
+        "timestamp": "2026-11-01T00:00:00Z",
+        "edited_timestamp": null,
+        "mentions": {},
+        "attachments": [],
+        "embeds": [],
+        "stickers": []
+      },
+      "interaction": null,
+      "poll": null,
+      "thread": null
+    },
+    {
+      "id": "1000000000000000009",
+      "type": 6,
+      "timestamp": "2026-11-21T09:03:00Z",
+      "edited_timestamp": null,
+      "pinned": false,
+      "author": {
+        "id": "222222222222222222",
+        "username": "bob",
+        "global_name": null,
+        "bot": false,
+        "avatar_url": "https://cdn.discordapp.com/avatars/222222222222222222/abc.png?size=64"
+      },
+      "content": "",
+      "mentions": {},
+      "mention_roles": [],
+      "mention_everyone": false,
+      "attachments": [],
+      "embeds": [],
+      "stickers": [],
+      "reactions": [],
+      "reference": {
+        "type": 0,
+        "message_id": "1000000000000000002",
+        "channel_id": null,
+        "guild_id": null
+      },
+      "reply_to": null,
+      "referenced": null,
+      "forwarded": null,
+      "interaction": null,
+      "poll": null,
+      "thread": null
+    },
+    {
+      "id": "1000000000000000010",
+      "type": 0,
+      "timestamp": "2026-11-21T09:04:00Z",
+      "edited_timestamp": null,
+      "pinned": false,
+      "author": {
+        "id": "222222222222222222",
+        "username": "bob",
+        "global_name": null,
+        "bot": false,
+        "avatar_url": "https://cdn.discordapp.com/avatars/222222222222222222/abc.png?size=64"
+      },
+      "content": "<script>alert(1)</script>",
+      "mentions": {},
+      "mention_roles": [],
+      "mention_everyone": false,
+      "attachments": [],
+      "embeds": [
+        {
+          "type": "rich",
+          "title": "x",
+          "description": null,
+          "url": "javascript:alert(1)",
+          "color": null,
+          "timestamp": null,
+          "author": null,
+          "provider": null,
+          "footer": null,
+          "fields": [],
+          "thumbnail": null,
+          "image": null,
+          "video": null
+        }
+      ],
+      "stickers": [],
+      "reactions": [],
+      "reference": null,
+      "reply_to": null,
+      "referenced": null,
+      "forwarded": null,
+      "interaction": null,
+      "poll": null,
+      "thread": null
+    }
+  ]
+}

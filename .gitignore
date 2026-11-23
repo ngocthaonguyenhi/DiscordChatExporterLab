@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+dist/
+__pycache__/
+*.zip
+*.crx
+*.pem
+node_modules/

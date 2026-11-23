@@ -1,0 +1,38 @@
+body {
+  width: 300px;
+  margin: 0;
+  padding: 14px;
+  font: 13px/1.4 system-ui, "Segoe UI", Roboto, sans-serif;
+  background: #313338;
+  color: #dbdee1;
+}
+h1 { font-size: 15px; margin: 0 0 12px; color: #f2f3f5; }
+.field { display: block; margin: 0 0 10px; border: 0; padding: 0; }
+fieldset.field label { margin-right: 10px; white-space: nowrap; }
+.label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #b5bac1; margin-bottom: 4px; }
+input[type="datetime-local"], input[type="number"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid #1e1f22;
+  border-radius: 4px;
+  background: #1e1f22;
+  color: #dbdee1;
+}
+code { background: #1e1f22; padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+button {
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #5865f2;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { background: #4752c4; }
+button:disabled { opacity: .6; cursor: default; }
+.status { padding: 8px; border-radius: 4px; margin-bottom: 10px; background: #2b2d31; }
+.status.error { background: #4a1f22; color: #ffd0d3; }
+.status.warn { background: #4a3b1a; color: #ffe3a3; }
+.footer { margin: 12px 0 0; font-size: 11px; color: #949ba4; }

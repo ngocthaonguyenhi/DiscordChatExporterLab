@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Exporting… - Discord Message Exporter</title>
+  <link rel="stylesheet" href="export.css">
+</head>
+<body>
+  <main>
+    <h1>Discord Message Exporter</h1>
+    <p id="target" class="muted">Preparing…</p>
+
+    <div class="card">
+      <div class="count"><span id="count">0</span> messages</div>
+      <div id="oldest" class="muted"></div>
+      <progress id="progress"></progress>
+      <p id="status"></p>
+      <button id="cancel" type="button">Stop and save what's fetched</button>
+    </div>
+
+    <div id="downloads" class="card" hidden>
+      <h2>Files</h2>
+      <ul id="files"></ul>
+    </div>
+
+    <p class="muted small">Keep the Discord tab open until the export finishes.</p>
+  </main>
+  <script type="module" src="export.js"></script>
+</body>
+</html>
