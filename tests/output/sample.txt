@@ -3,48 +3,23 @@ Topic: Talk about **anything**
 Exported: 2026-11-23 12:00:00 - 10 messages
 ============================================================
 
-[2026-11-20 15:00:00] * bob joined the server.
+* bob joined the server. [2026-11-20 15:00:00]
 
-[2026-11-20 15:01:00] Alice
-Hello @bob, read the **rules** in #general ||spoiler||
-> quoted
-  [Reactions] 👍 3  :blob: 1
+Alice: Hello @bob, read the **rules** in #general ||spoiler||
+> quoted - (Reactions: 👍 3, :blob: 1) [2026-11-20 15:01:00]
 
-[2026-11-20 15:02:00] Alice (edited)
-😀😀
+Alice: 😀😀 - (edited) [2026-11-20 15:02:00]
 
-[2026-11-20 15:05:00] bob
-  ↪ Reply to Alice: Hello @bob
-replying
-  [Attachment] cat.png: https://cdn.discordapp.com/attachments/1/1/cat.png
-  [Attachment, spoiler] SPOILER_x.png: https://cdn.discordapp.com/attachments/1/2/x.png
-  [Attachment] notes.txt: https://cdn.discordapp.com/attachments/1/3/notes.txt
+bob: replying - (Reply to Alice: Hello @bob) - (Attachments: cat.png <https://cdn.discordapp.com/attachments/1/1/cat.png>, [spoiler] SPOILER_x.png <https://cdn.discordapp.com/attachments/1/2/x.png>, notes.txt <https://cdn.discordapp.com/attachments/1/3/notes.txt>) [2026-11-20 15:05:00]
 
-[2026-11-20 15:06:00] helper [APP]
-  ↪ Alice used /stats
-  [Embed] Stats Bot | Server **stats** <https://example.com/stats>
-    Line with @Alice and [link](https://example.com)
-    Members: 120
-    Online: 42
-    Note: `code` here
-    Updated
+helper [APP]: (Command: Alice used /stats) - (Embed: Stats Bot | Server **stats** <https://example.com/stats> — Line with @Alice and [link](https://example.com) | Members: 120; Online: 42; Note: `code` here | Updated) [2026-11-20 15:06:00]
 
-[2026-11-21 16:00:00] Alice
-https://example.com/funny.gif
-  [Embed] gifv <https://example.com/funny.gif>
-    https://example.com/funny.mp4
+Alice: https://example.com/funny.gif - (Embed: gifv <https://example.com/funny.gif> — https://example.com/funny.mp4) [2026-11-21 16:00:00]
 
-[2026-11-21 16:01:00] bob
-  [Poll] Best color? (closed)
-    - 🔵 Blue: 3
-    - Red: 1
+bob: (Poll: Best color? [closed] — 🔵 Blue: 3, Red: 1) [2026-11-21 16:01:00]
 
-[2026-11-21 16:02:00] Alice
-  [Forwarded]
-    forwarded **text**
+Alice: (Forwarded: forwarded **text**) [2026-11-21 16:02:00]
 
-[2026-11-21 16:03:00] * bob pinned a message to this channel.
+* bob pinned a message to this channel. [2026-11-21 16:03:00]
 
-[2026-11-21 16:04:00] bob
-<script>alert(1)</script>
-  [Embed] x <javascript:alert(1)>
+bob: <script>alert(1)</script> - (Embed: x <javascript:alert(1)>) [2026-11-21 16:04:00]

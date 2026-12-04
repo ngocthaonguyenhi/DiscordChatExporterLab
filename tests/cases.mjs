@@ -195,7 +195,53 @@ export function runTests() {
 
   const txt = FORMATS.txt.render(messages, exportCtx);
   check("txt", txt, {
-    has: ["* bob joined the server.", "Hello @bob, read the **rules** in #general", "↪ Reply to Alice: Hello @bob", "↪ Alice used /stats", "[Embed] Stats Bot | Server **stats**", "Members: 120", "[Poll] Best color? (closed)", "[Forwarded]", "[Reactions] 👍 3  :blob: 1"],
+    has: [
+      "* bob joined the server. [",
+      "Alice: Hello @bob, read the **rules** in #general ||spoiler||\n> quoted - (Reactions: 👍 3, :blob: 1) [",
+      "Alice: 😀😀 - (edited) [",
+      "bob: replying - (Reply to Alice: Hello @bob) - (Attachments: cat.png <https://cdn.discordapp.com/attachments/1/1/cat.png>, [spoiler] SPOILER_x.png <https://cdn.discordapp.com/attachments/1/2/x.png>, notes.txt <https://cdn.discordapp.com/attachments/1/3/notes.txt>) [",
+      "helper [APP]: (Command: Alice used /stats) - (Embed: Stats Bot | Server **stats** <https://example.com/stats> — Line with @Alice and [link](https://example.com) | Members: 120; Online: 42; Note: `code` here | Updated) [",
+      "bob: (Poll: Best color? [closed] — 🔵 Blue: 3, Red: 1) [",
+      "Alice: (Forwarded: forwarded **text**) [",
+      "* bob pinned a message to this channel. [",
+    ],
+  });
+
+  const extraTxtMessages = [
+    {
+      id: "2000000000000000001",
+      type: 0,
+      timestamp: "2026-11-22T10:00:00Z",
+      author: alice,
+      content: "Simple message",
+    },
+    {
+      id: "2000000000000000002",
+      type: 19,
+      timestamp: "2026-11-22T10:01:00Z",
+      author: bob,
+      content: "Where did it go?",
+      message_reference: { message_id: "9999999999999999999" },
+      referenced_message: null,
+    },
+    {
+      id: "2000000000000000003",
+      type: 0,
+      timestamp: "2026-11-22T10:02:00Z",
+      author: alice,
+      content: "Pinned note",
+      pinned: true,
+      sticker_items: [{ id: "777", name: "wave", format_type: 1 }],
+      thread: { id: "888", name: "Discussion", message_count: 5 },
+    },
+  ].map(normalizeMessage);
+  const extraTxt = FORMATS.txt.render(extraTxtMessages, exportCtx);
+  check("txt: simple, deleted reply, sticker, thread, pinned", extraTxt, {
+    has: [
+      "Alice: Simple message [",
+      "bob: Where did it go? - (Reply: Original message was deleted) [",
+      "Alice: Pinned note - (Sticker: wave) - (Thread: Discussion, 5 messages) - (pinned) [",
+    ],
   });
   const csv = FORMATS.csv.render(messages, exportCtx);
   check("csv", csv, { has: ['"Hello @bob, read the **rules** in #general', '"bob joined the server."'] });
