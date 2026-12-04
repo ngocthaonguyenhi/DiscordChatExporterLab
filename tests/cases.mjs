@@ -1,6 +1,12 @@
 // Test cases shared by the Node runner (tests/run.mjs) and the browser runner (tests/browser.html).
+import {
+  classifyAttachment,
+  collectAttachments,
+  summarizeAttachments,
+} from "../src/lib/attachments.js";
 import { escapeHtml, isJumboable, renderMarkdown, toPlainText } from "../src/lib/markdown.js";
 import { FORMATS, normalizeMessage } from "../src/lib/formatters.js";
+import { crc32Update, ZipWriter } from "../src/lib/zip.js";
 
 /** Runs every check. Returns { passed, failed, log: string[], outputs: { [ext]: string } }. */
 export function runTests() {
@@ -248,8 +254,90 @@ export function runTests() {
   const json = JSON.parse(FORMATS.json.render(messages, exportCtx));
   check("json", String(json.message_count === raw.length && json.messages[4].embeds[0].fields.length === 3 && json.roles["333333333333333333"].name === "Moderator"), { equals: "true" });
 
+  // --- Attachments & Offline Local Rewriting --------------------------------
+  check("classifyAttachment: mime + extension fallback", [
+    classifyAttachment({ content_type: "image/webp", filename: "a.bin" }),
+    classifyAttachment({ content_type: null, filename: "clip.MP4" }),
+    classifyAttachment({ content_type: null, filename: "voice.ogg" }),
+    classifyAttachment({ content_type: "application/pdf", filename: "doc.pdf" }),
+  ].join(","), { equals: "image,video,audio,file" });
+
+  const sum = summarizeAttachments(messages);
+  check("summarizeAttachments", `${sum.total}:${sum.byCategory.image}:${sum.byCategory.file}:${sum.bytes}`, {
+    equals: "3:2:1:7058",
+  });
+
+  const collisionMessages = [
+    {
+      id: "3000000000000000001",
+      type: 0,
+      timestamp: "2026-11-22T10:00:00Z",
+      author: alice,
+      content: "",
+      attachments: [{ id: "10", filename: "cat.png", url: "https://cdn.discordapp.com/attachments/1/10/cat.png", size: 100 }],
+    },
+    {
+      id: "3000000000000000002",
+      type: 0,
+      timestamp: "2026-11-22T10:01:00Z",
+      author: bob,
+      content: "",
+      attachments: [{ id: "11", filename: "cat.png", url: "https://cdn.discordapp.com/attachments/1/11/cat.png", size: 200 }],
+    },
+  ].map(normalizeMessage);
+  const collected = collectAttachments(collisionMessages, { categories: ["image"] });
+  check("collectAttachments: unique collision paths", collected.map((i) => i.localPath).join("|"), {
+    equals: "attachments/cat.png|attachments/cat (2).png",
+  });
+  const onlyVideos = collectAttachments(messages, { categories: ["video"] });
+  check("collectAttachments: category filter", String(onlyVideos.length), { equals: "0" });
+
+  const localAssets = new Map([
+    ["https://cdn.discordapp.com/attachments/1/1/cat.png", "attachments/cat.png"],
+    ["https://cdn.discordapp.com/attachments/1/2/x.png", "attachments/SPOILER x.png"],
+    ["https://cdn.discordapp.com/attachments/1/3/notes.txt", "attachments/notes.txt"],
+    ["javascript:alert(1)", "../evil.js"],
+  ]);
+  const offlineCtx = { ...exportCtx, localAssets };
+  const offlineHtml = FORMATS.html.render(messages, offlineCtx);
+  check("offline html: local paths + URI encoding + path-traversal blocked + CSP self", offlineHtml, {
+    has: [
+      "img-src 'self' https: data: blob:",
+      "media-src 'self' https: blob:",
+      'src="attachments/cat.png"',
+      'src="attachments/SPOILER%20x.png"',
+      'href="attachments/notes.txt"',
+    ],
+    not: ["evil.js"],
+  });
+  const offlineJson = JSON.parse(FORMATS.json.render(messages, offlineCtx));
+  check("offline json: local_path added without mutating source", String(
+    offlineJson.messages[3].attachments[0].local_path === "attachments/cat.png" &&
+    messages[3].attachments[0].local_path === undefined
+  ), { equals: "true" });
+  const offlineTxt = FORMATS.txt.render(messages, offlineCtx);
+  check("offline txt: local attachment path", offlineTxt, { has: ["cat.png <attachments/cat.png>"] });
+
+  // Standard IEEE 802.3 CRC-32 test vector: "123456789" -> 0xCBF43926
+  const crcCheck = crc32Update(0, new TextEncoder().encode("123456789"));
+  check("zip: crc32 standard vector", crcCheck.toString(16), { equals: "cbf43926" });
+
+  // End-to-end synchronous PKZIP verification (including UTF-8 Vietnamese filename + binary PNG header + offline HTML/JSON/TXT)
+  const zip = new ZipWriter();
+  zip.addBytes("Test Server - general.html", offlineHtml, new Date("2026-11-23T05:00:00Z"));
+  zip.addBytes("Test Server - general.json", FORMATS.json.render(messages, offlineCtx), new Date("2026-11-23T05:00:00Z"));
+  zip.addBytes("Test Server - general.txt", offlineTxt, new Date("2026-11-23T05:00:00Z"));
+  zip.addBytes("attachments/cat.png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), new Date("2026-11-20T08:05:00Z"));
+  zip.addBytes("attachments/ảnh_mẫu_tiếng_việt.txt", "Xin chào Discord! 🎉");
+  const zipBytes = zip.toUint8Array();
+  const zView = new DataView(zipBytes.buffer);
+  check(
+    "zip: valid local header + EOCD + 5 entries",
+    `${zView.getUint32(0, true).toString(16)}:${zView.getUint32(zipBytes.length - 22, true).toString(16)}:${zView.getUint16(zipBytes.length - 12, true)}`,
+    { equals: "4034b50:6054b50:5" }
+  );
 
   const outputs = {};
   for (const fmt of Object.values(FORMATS)) outputs[fmt.ext] = fmt.render(messages, exportCtx);
-  return { passed, failed, log, outputs };
+  return { passed, failed, log, outputs, zipBytes };
 }

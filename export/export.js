@@ -1,4 +1,12 @@
 import { DiscordClient } from "../src/lib/api.js";
+import {
+  buildAttachmentsZip,
+  buildOfflineArchiveZip,
+  collectAttachments,
+  downloadAttachments,
+  MEDIA_CATEGORIES,
+  summarizeAttachments,
+} from "../src/lib/attachments.js";
 import { FORMATS, normalizeChannel, normalizeMessage } from "../src/lib/formatters.js";
 import { channelUrl, toHTML } from "../src/lib/html.js";
 import { guildIconUrl, isSystemMessage } from "../src/lib/normalize.js";
@@ -20,6 +28,7 @@ const state = {
   baseName: "export",
   normalized: [], // newest first, as returned by the API
   attachments: 0,
+  attachmentBytes: 0,
   authors: new Set(),
   progress: 0,
   partial: false,
@@ -30,6 +39,9 @@ const state = {
   pausedTotal: 0,
   previewTimer: null,
   files: new Map(), // key -> { li, url }
+  blobCache: new Map(), // url -> Blob (reused across ZIP / Bundle downloads)
+  mediaController: null,
+  mediaBusy: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -41,9 +53,15 @@ function parseParams() {
   const tabId = Number(p.get("tabId"));
   const guildId = p.get("guildId");
   const channelId = p.get("channelId");
-  const formats = (p.get("formats") || "html")
+  const saveMedia = p.get("media") === "1";
+  const rawFormats = p.get("formats");
+  const formats = (rawFormats === null ? "html" : rawFormats)
     .split(",")
     .filter((f) => Object.prototype.hasOwnProperty.call(FORMATS, f));
+  const rawMtypes = p.get("mtypes");
+  const mediaTypes =
+    rawMtypes === null ? [...MEDIA_CATEGORIES] : rawMtypes.split(",").filter((c) => MEDIA_CATEGORIES.includes(c));
+  const includeEmbeds = p.get("embeds") === "1";
   const num = (key) => {
     const v = Number(p.get(key));
     return Number.isFinite(v) && v > 0 ? v : null;
@@ -51,7 +69,7 @@ function parseParams() {
   if (!Number.isInteger(tabId)) throw new Error("Missing tab id.");
   if (!isSnowflake(channelId)) throw new Error("Invalid channel id.");
   if (guildId !== "@me" && !isSnowflake(guildId)) throw new Error("Invalid server id.");
-  if (formats.length === 0) throw new Error("No export format selected.");
+  if (formats.length === 0 && !saveMedia) throw new Error("No export format selected.");
   return {
     tabId,
     guildId,
@@ -61,6 +79,9 @@ function parseParams() {
     beforeMs: num("before"),
     limit: num("limit") || 0,
     auto: p.get("auto") !== "0",
+    saveMedia,
+    mediaTypes,
+    includeEmbeds,
   };
 }
 
@@ -150,6 +171,8 @@ function updateStats() {
   const count = state.normalized.length;
   $("count").textContent = count.toLocaleString();
   $("attachments").textContent = state.attachments.toLocaleString();
+  $("attachments-label").textContent =
+    state.attachmentBytes > 0 ? `Attachments · ${formatBytes(state.attachmentBytes)}` : "Attachments";
   $("people").textContent = state.authors.size.toLocaleString();
   const secs = activeMs() / 1000;
   $("speed").textContent = count && secs > 1 ? (count / secs).toFixed(count / secs >= 10 ? 0 : 1) : "—";
@@ -180,7 +203,11 @@ function ingest(batch) {
   for (const m of batch) {
     const n = normalizeMessage(m);
     state.normalized.push(n);
-    state.attachments += n.attachments.length + (n.forwarded ? n.forwarded.attachments.length : 0);
+    const attList = [...n.attachments, ...(n.forwarded ? n.forwarded.attachments : [])];
+    state.attachments += attList.length;
+    for (const a of attList) {
+      if (Number.isFinite(a.size) && a.size > 0) state.attachmentBytes += a.size;
+    }
     if (n.author && !isSystemMessage(n)) state.authors.add(n.author.id);
   }
 
@@ -216,6 +243,12 @@ function timestampForFilename(d = new Date()) {
 // Downloads
 // ---------------------------------------------------------------------------
 
+function selectedMediaFilter() {
+  const categories = [...document.querySelectorAll('input[name="mtype"]:checked')].map((b) => b.value);
+  const includeEmbeds = $("include-embeds").checked;
+  return { categories, includeEmbeds };
+}
+
 function updateDownloadButtons() {
   const has = state.normalized.length > 0;
   for (const btn of document.querySelectorAll(".dl")) btn.disabled = !has;
@@ -223,6 +256,34 @@ function updateDownloadButtons() {
   $("dl-links-label").textContent = state.attachments
     ? `Attachment links (${state.attachments.toLocaleString()}) · .txt`
     : "Attachment links (.txt)";
+
+  if (has) {
+    const sum = summarizeAttachments(state.normalized);
+    const parts = [];
+    if (sum.byCategory.image) parts.push(`${sum.byCategory.image} img`);
+    if (sum.byCategory.video) parts.push(`${sum.byCategory.video} vid`);
+    if (sum.byCategory.audio) parts.push(`${sum.byCategory.audio} audio`);
+    if (sum.byCategory.file) parts.push(`${sum.byCategory.file} file`);
+    if (sum.embedsAndStickers) parts.push(`${sum.embedsAndStickers} embed`);
+    $("media-summary").textContent = parts.length ? parts.join(" · ") : "No attachments in fetched messages";
+
+    const matching = collectAttachments(chronological(), selectedMediaFilter());
+    const knownBytes = matching.reduce((acc, it) => acc + (it.size || 0), 0);
+    const countLabel = matching.length ? `${matching.length.toLocaleString()}` : "0";
+    const sizeLabel = knownBytes > 0 ? ` · ${formatBytes(knownBytes)}` : "";
+
+    $("dl-media").disabled = state.mediaBusy || matching.length === 0;
+    $("dl-bundle").disabled = state.mediaBusy || (matching.length === 0 && (!state.opts || state.opts.formats.length === 0));
+    $("dl-media-label").textContent = matching.length ? `Attachments (${countLabel}${sizeLabel})` : "Attachments (.zip)";
+    $("dl-bundle-label").textContent = matching.length ? `Offline Bundle (${countLabel})` : "Offline Bundle (.zip)";
+  } else {
+    $("media-summary").textContent = "Images, videos, audio & files";
+    $("dl-media").disabled = true;
+    $("dl-bundle").disabled = true;
+    $("dl-media-label").textContent = "Attachments (.zip)";
+    $("dl-bundle-label").textContent = "Offline Bundle (.zip)";
+  }
+
   let hint = "Available once messages arrive";
   if (has) {
     hint =
@@ -235,8 +296,7 @@ function updateDownloadButtons() {
   $("downloads-hint").textContent = hint;
 }
 
-function saveFile(key, content, filename, mime, label) {
-  const blob = new Blob([content], { type: mime });
+function saveBlob(key, blob, filename, label) {
   const url = URL.createObjectURL(blob);
 
   const previous = state.files.get(key);
@@ -263,11 +323,92 @@ function saveFile(key, content, filename, mime, label) {
   a.click();
 }
 
+function saveFile(key, content, filename, mime, label) {
+  saveBlob(key, new Blob([content], { type: mime }), filename, label);
+}
+
 function downloadFormat(key) {
   const fmt = FORMATS[key];
   if (!fmt || !state.normalized.length) return;
   const content = fmt.render(chronological(), exportContext());
   saveFile(key, content, `${state.baseName}.${fmt.ext}`, fmt.mime, fmt.ext.toUpperCase());
+}
+
+async function runMediaTask(mode) {
+  if (state.mediaBusy || !state.normalized.length) return;
+  const messages = chronological();
+  const items = collectAttachments(messages, selectedMediaFilter());
+  if (mode === "attachments" && items.length === 0) return;
+
+  state.mediaBusy = true;
+  state.mediaController = new AbortController();
+  updateDownloadButtons();
+
+  const box = $("media-box");
+  box.hidden = false;
+  $("media-cancel").disabled = false;
+  $("media-bar-fill").style.width = "0%";
+  $("media-pct").textContent = "0%";
+  $("media-status").textContent = items.length ? `Downloading 0 / ${items.length}…` : "Packaging archive…";
+
+  try {
+    const result = await downloadAttachments(items, {
+      concurrency: 4,
+      signal: state.mediaController.signal,
+      waitWhilePaused,
+      cache: state.blobCache,
+      onProgress: ({ done, total, failed, bytes, current }) => {
+        const pct = total ? Math.round((done * 100) / total) : 100;
+        $("media-bar-fill").style.width = `${pct}%`;
+        $("media-pct").textContent = `${pct}%`;
+        const failNote = failed ? ` · ${failed} skipped` : "";
+        $("media-status").textContent =
+          done < total
+            ? `Downloading ${done} / ${total} (${formatBytes(bytes)}${failNote}) · ${current}`
+            : `Packaging ${done} files (${formatBytes(bytes)}${failNote})…`;
+      },
+    });
+
+    if (result.aborted && result.downloaded.length === 0) {
+      $("media-status").textContent = "Attachment download cancelled.";
+      return;
+    }
+
+    $("media-cancel").disabled = true;
+    const partialMedia = result.aborted || result.skipped.length > 0;
+    const ctx = { ...exportContext(), partial: exportContext().partial || result.aborted };
+
+    if (mode === "attachments") {
+      const zipBlob = await buildAttachmentsZip(result.downloaded, result.skipped);
+      saveBlob("media-zip", zipBlob, `${state.baseName} - attachments.zip`, "MEDIA");
+    } else {
+      const formats = state.opts && state.opts.formats.length ? state.opts.formats : ["html"];
+      const zipBlob = await buildOfflineArchiveZip({
+        messages,
+        ctx,
+        formats,
+        formatRegistry: FORMATS,
+        baseName: state.baseName,
+        downloaded: result.downloaded,
+        skipped: result.skipped,
+        localAssets: result.localAssets,
+      });
+      saveBlob("offline-bundle", zipBlob, `${state.baseName} - archive.zip`, "ZIP");
+    }
+
+    const summaryNotes = [`${result.downloaded.length.toLocaleString()} files (${formatBytes(result.bytes)})`];
+    if (result.skipped.length) summaryNotes.push(`${result.skipped.length} unavailable`);
+    if (result.aborted) summaryNotes.push("stopped early");
+    $("media-bar-fill").style.width = partialMedia && result.aborted ? $("media-bar-fill").style.width : "100%";
+    if (!result.aborted) $("media-pct").textContent = "100%";
+    $("media-status").textContent = `Saved ${summaryNotes.join(" · ")}.`;
+  } catch (err) {
+    $("media-status").textContent = `Attachment error: ${err && err.message ? err.message : err}`;
+  } finally {
+    state.mediaBusy = false;
+    state.mediaController = null;
+    updateDownloadButtons();
+  }
 }
 
 function downloadAttachmentLinks() {
@@ -379,9 +520,21 @@ function bindControls() {
   for (const btn of document.querySelectorAll(".dl")) {
     btn.addEventListener("click", () => downloadFormat(btn.dataset.format));
   }
+  for (const box of document.querySelectorAll('input[name="mtype"]')) {
+    box.addEventListener("change", updateDownloadButtons);
+  }
+  $("include-embeds").addEventListener("change", updateDownloadButtons);
+  $("dl-media").addEventListener("click", () => runMediaTask("attachments"));
+  $("dl-bundle").addEventListener("click", () => runMediaTask("bundle"));
+  $("media-cancel").addEventListener("click", () => {
+    if (state.mediaController) {
+      $("media-cancel").disabled = true;
+      state.mediaController.abort();
+    }
+  });
   $("dl-links").addEventListener("click", downloadAttachmentLinks);
   window.addEventListener("beforeunload", (event) => {
-    if (state.phase === "running" || state.phase === "paused") {
+    if (state.phase === "running" || state.phase === "paused" || state.mediaBusy) {
       event.preventDefault();
       event.returnValue = "";
     }
@@ -453,6 +606,10 @@ async function main() {
     const btn = document.querySelector(`.dl[data-format="${key}"]`);
     if (btn) btn.classList.add("selected");
   }
+  for (const box of document.querySelectorAll('input[name="mtype"]')) {
+    box.checked = opts.mediaTypes.includes(box.value);
+  }
+  $("include-embeds").checked = opts.includeEmbeds;
   $("range").textContent = describeRange(opts);
   $("bar").classList.add("indeterminate");
 
@@ -480,7 +637,7 @@ async function main() {
       /* stopped by the user */
     } else if (state.normalized.length > 0) {
       state.partial = true;
-      finish();
+      await finish();
       setStatus(`Stopped early: ${err.message}. You can still download the ${state.normalized.length.toLocaleString()} messages fetched.`, "error");
       return;
     } else {
@@ -488,10 +645,10 @@ async function main() {
     }
   }
   if (state.stopRequested) state.partial = true;
-  finish();
+  await finish();
 }
 
-function finish() {
+async function finish() {
   setProgress(state.partial ? state.progress : 1);
   setPhase("done");
   updateStats();
@@ -508,10 +665,19 @@ function finish() {
     return;
   }
 
+  const what = `${count.toLocaleString()} messages${state.partial ? " (partial)" : ""}`;
   if (state.opts.auto) {
+    if (state.opts.saveMedia) {
+      const matching = collectAttachments(chronological(), selectedMediaFilter());
+      if (matching.length > 0) {
+        setStatus(`Messages fetched (${what}). Archiving ${matching.length.toLocaleString()} attachments…`, "done");
+        await runMediaTask(state.opts.formats.length ? "bundle" : "attachments");
+        setStatus(`Done - ${what} and attachments archived.`, "done");
+        return;
+      }
+    }
     for (const key of state.opts.formats) downloadFormat(key);
   }
-  const what = `${count.toLocaleString()} messages${state.partial ? " (partial)" : ""}`;
   setStatus(state.opts.auto ? `Done - ${what} exported and downloaded.` : `Done - ${what} ready. Pick a format below to download.`, "done");
 }
 

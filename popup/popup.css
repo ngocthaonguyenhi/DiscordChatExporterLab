@@ -87,6 +87,29 @@ form { display: flex; flex-direction: column; gap: 14px; }
 
 .switch { font-size: 12.5px; }
 
+.media-group { display: flex; flex-direction: column; gap: 8px; }
+.media-chips { display: flex; flex-wrap: wrap; gap: 5px; padding-left: 44px; }
+.mchip { position: relative; cursor: pointer; user-select: none; }
+.mchip input { position: absolute; opacity: 0; pointer-events: none; }
+.mchip span {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.mchip:hover span { border-color: var(--border-strong); color: var(--text-strong); }
+.mchip input:checked + span {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.mchip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 .foot {
   display: flex;
   align-items: center;

@@ -1,9 +1,9 @@
 # Message Exporter for Discord
 
-An open-source (MIT), local-only Chrome/Edge/Brave extension that exports messages from a Discord channel or DM to **HTML**, **JSON**, **CSV**, or **TXT**.
+An open-source (MPL-2.0), local-only Chrome/Edge/Brave extension that exports messages **and attachments** (images, videos, audio, files) from a Discord channel or DM to **HTML**, **JSON**, **CSV**, **TXT**, and **Offline ZIP Bundles**.
 
 - **100% local & zero telemetry**: no build step, no external dependencies, no accounts, no analytics, no paywall.
-- **Minimal permissions**: only `storage` (remember your preferences) and `https://discord.com/*`.
+- **Minimal permissions**: only `storage` (remember your preferences) plus `discord.com` and Discord's media CDNs (`cdn.discordapp.com`, `media.discordapp.net`) to archive attachments directly on your machine.
 - **Memory-only token handling**: your session token stays in isolated memory and is never written to the DOM or sent anywhere other than `discord.com`.
 - **Independent project**: original clean-room codebase and visual identity (graphite + teal/sky palette). Not affiliated with or endorsed by Discord Inc.
 
@@ -14,10 +14,11 @@ An open-source (MIT), local-only Chrome/Edge/Brave extension that exports messag
 
 ## Features
 
-- **Quick Popup**: auto-detects the open server/channel or DM (with icon & name), format tiles (`HTML`, `JSON`, `CSV`, `TXT`), segmented time-range presets (`All`, `24h`, `7 days`, `30 days`, `Custom`), message limit, and auto-download toggle.
+- **Quick Popup**: auto-detects the open server/channel or DM (with icon & name), format tiles (`HTML`, `JSON`, `CSV`, `TXT`), segmented time-range presets (`All`, `24h`, `7 days`, `30 days`, `Custom`), message limit, attachment archiver filters (**Images**, **Videos**, **Audio**, **Files**, **Embeds & Stickers**), and auto-download toggle.
 - **Live Export Dashboard**:
   - **Pause / Resume** and **Stop** (save partial export at any point).
-  - Live progress bar, elapsed timer, and real-time counters (**Messages**, **Attachments**, **Participants**, **Messages/sec**).
+  - Live progress bar, elapsed timer, and real-time counters (**Messages**, **Attachments + total size**, **Participants**, **Messages/sec**).
+  - **Attachment & Offline Archiver (`.zip`)**: built-in pure-JS PKZIP/ZIP64 archiver downloads images, videos, audio, and files concurrently into **`Attachments (.zip)`** or a self-contained **`Offline Bundle (.zip)`** where HTML/JSON/CSV/TXT automatically reference local `attachments/...` paths so media works offline forever even after Discord CDN links expire.
   - Instant snapshot downloads in any format + **Attachment links (`.txt`)** export, even while fetching is still running or paused.
   - Built-in **Live Preview** pane and **Dark / Light** theme switcher.
 - **Standalone HTML Archive**:
@@ -62,11 +63,12 @@ node tests/run.mjs                   # with Node 18+ (also updates tests/output/
 | Format | Contents |
 | ------ | -------- |
 | HTML   | Self-contained, zero-JS archive page with hero summary, date jumper, CSS theme switch, replies, media, embeds, polls, and reactions. |
-| JSON   | Normalized messages plus channel, server, role, and range metadata. Best for further processing. |
+| JSON   | Normalized messages plus channel, server, role, and range metadata (`local_path` included inside Offline Bundles). |
 | CSV    | One row per message (UTF-8 with BOM, hardened against spreadsheet formula injection). |
-| TXT    | Clean plain-text transcript (plus optional tab-separated attachment URL list from the export dashboard). |
+| TXT    | Clean `<Name>: <Message> - (<Extras>) [<Time>]` transcript (plus optional attachment URL list `.txt`). |
+| ZIP    | **`Attachments (.zip)`** (downloaded images, videos, audio, files + `_index.tsv`) or **`Offline Bundle (.zip)`** (selected chat formats rewritten to local `attachments/...` paths + media files). |
 
-Attachments link to Discord's CDN and are not bulk-downloaded automatically; CDN links expire after some time.
+Discord CDN URLs expire after ~24 hours; use **Offline Bundle (`.zip`)** or enable **Archive attachments** in the popup whenever you want permanent offline copies of images, videos, audio, and files.
 
 ## Architecture
 
@@ -76,9 +78,9 @@ discord.com page
         │ window.postMessage
   └─ src/content.js  (isolated)    keeps the token in memory, answers only this extension
         │ chrome.tabs.sendMessage
-popup/      choose formats, time range presets & options → opens export/export.html
-export/     rate-limit-aware fetcher with pause/resume, live stats, snapshot downloads & preview
-src/lib/    api.js (REST client), normalize.js, markdown.js, html.js, formatters.js, util.js
+popup/      choose formats, time range presets & attachment filters → opens export/export.html
+export/     rate-limit-aware fetcher with pause/resume, live stats, ZIP archiver & preview
+src/lib/    api.js, normalize.js, markdown.js, html.js, formatters.js, attachments.js, zip.js, util.js
 src/ui/     theme.css (shared graphite + teal/sky design system), dom.js
 icons/      extension icons (generated by scripts/make_icons.py)
 scripts/    package.py (validate + zip), make_icons.py — not shipped in the package
@@ -86,18 +88,19 @@ scripts/    package.py (validate + zip), make_icons.py — not shipped in the pa
 
 ## License & Disclaimer
 
-Released under the [MIT License](LICENSE).
+Released under the [Mozilla Public License 2.0 (MPL-2.0)](LICENSE).
 This project is an independent open-source tool and is **not affiliated with, associated with, authorized by, or endorsed by Discord Inc.**
 
 ---
 
 ## Tiếng Việt
 
-Tiện ích mã nguồn mở (MIT) chạy hoàn toàn cục bộ trên trình duyệt để xuất tin nhắn kênh hoặc DM trên Discord sang **HTML**, **JSON**, **CSV**, **TXT**. Thiết kế giao diện và mã nguồn độc lập hoàn toàn (bảng màu Graphite + Teal/Sky), không liên kết hay trực thuộc Discord Inc.
+Tiện ích mã nguồn mở (MPL-2.0) chạy hoàn toàn cục bộ trên trình duyệt để xuất tin nhắn **và tệp đính kèm** (ảnh, video, âm thanh, tài liệu) từ kênh hoặc DM trên Discord sang **HTML**, **JSON**, **CSV**, **TXT** và **gói lưu trữ ngoại tuyến `.zip`**. Thiết kế giao diện và mã nguồn độc lập hoàn toàn (bảng màu Graphite + Teal/Sky), không liên kết hay trực thuộc Discord Inc.
 
-- **Giao diện Popup mới**: tự nhận diện tên & biểu tượng server/kênh ở tab hiện tại, chọn nhanh định dạng và mốc thời gian (`All`, `24h`, `7 days`, `30 days`, `Custom`), giới hạn số tin nhắn và tuỳ chọn tự động tải file.
-- **Trang Export trực quan**: hỗ trợ **Pause / Resume** (tạm dừng/tiếp tục), **Stop** (dừng và giữ phần đã tải), thanh tiến trình, bộ đếm thời gian thực (tin nhắn, tệp đính kèm, người tham gia, tốc độ tải), tải nhanh từng định dạng hoặc danh sách link đính kèm (`.txt`), chuyển đổi giao diện **Dark / Light** và khung **Live Preview** xem trước trực tiếp.
-- **File HTML xuất ra**: độc lập 100%, không dùng JavaScript (bảo vệ bằng `CSP default-src 'none'`), có thanh điều hướng nhảy theo ngày (`Jump to date`), nút đổi giao diện Sáng/Tối thuần CSS, thẻ tổng quan kênh + danh sách người tham gia, hỗ trợ đầy đủ reply, embed, poll, spoiler, emoji, reaction và in ấn.
+- **Lưu trữ Attachment đầy đủ (Ảnh, Video, Audio, File)**: bộ nén ZIP/ZIP64 thuần JS tải song song các tệp đính kèm về máy thành **`Attachments (.zip)`** hoặc **`Offline Bundle (.zip)`** (tự động đổi đường dẫn trong HTML/JSON/CSV/TXT sang thư mục cục bộ `attachments/...` để mở xem ảnh, phát video/âm thanh ngoại tuyến vĩnh viễn ngay cả khi link CDN của Discord hết hạn).
+- **Giao diện Popup**: tự nhận diện tên & biểu tượng server/kênh ở tab hiện tại, chọn định dạng, mốc thời gian (`All`, `24h`, `7 days`, `30 days`, `Custom`), lọc loại tệp đính kèm (`Images`, `Videos`, `Audio`, `Files`, `Embeds & Stickers`), giới hạn số tin nhắn và tự động tải khi hoàn tất.
+- **Trang Export trực quan**: hỗ trợ **Pause / Resume**, **Stop** (dừng và giữ phần đã tải), thanh tiến trình cho cả tin nhắn lẫn tệp đính kèm, bộ đếm thời gian thực (tin nhắn, tệp + tổng dung lượng, người tham gia, tốc độ tải), chuyển đổi giao diện **Dark / Light** và khung **Live Preview**.
+- **File HTML xuất ra**: độc lập 100%, không dùng JavaScript (`CSP default-src 'none'`), có thanh điều hướng nhảy theo ngày (`Jump to date`), nút đổi giao diện Sáng/Tối thuần CSS, thẻ tổng quan kênh + danh sách người tham gia, hỗ trợ đầy đủ reply, embed, poll, spoiler, emoji, reaction và in ấn.
 
 **Cài đặt:** mở `chrome://extensions` → bật *Developer mode* → *Load unpacked* → chọn thư mục dự án → tải lại tab Discord (`F5`).
 

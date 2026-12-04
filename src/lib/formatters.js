@@ -3,7 +3,7 @@
 import { toHTML } from "./html.js";
 import { toPlainText } from "./markdown.js";
 import { buildRenderContext, describeSystemMessage, displayName, isSystemMessage, PLAIN_FORMAT } from "./normalize.js";
-import { formatDateTime } from "./util.js";
+import { formatDateTime, lookup } from "./util.js";
 
 export { normalizeChannel, normalizeMessage } from "./normalize.js";
 
@@ -11,11 +11,32 @@ function authorLabel(m) {
   return m.author ? displayName(m.author) : "Unknown";
 }
 
+function localAsset(ctx, url) {
+  if (!ctx || !ctx.localAssets || !url) return null;
+  const map = ctx.localAssets;
+  return (map instanceof Map ? map.get(url) : lookup(map, url)) || null;
+}
+
+function mapAttachmentJson(a, ctx) {
+  const lp = localAsset(ctx, a.url) || localAsset(ctx, a.proxy_url);
+  return lp ? { ...a, local_path: lp } : a;
+}
+
 // ---------------------------------------------------------------------------
 // JSON
 // ---------------------------------------------------------------------------
 
 export function toJSON(messages, ctx) {
+  const outMessages =
+    ctx && ctx.localAssets
+      ? messages.map((m) => ({
+          ...m,
+          attachments: m.attachments.map((a) => mapAttachmentJson(a, ctx)),
+          forwarded: m.forwarded
+            ? { ...m.forwarded, attachments: m.forwarded.attachments.map((a) => mapAttachmentJson(a, ctx)) }
+            : null,
+        }))
+      : messages;
   const doc = {
     exporter: "discord-message-exporter",
     exported_at: ctx.exportedAt,
@@ -25,8 +46,8 @@ export function toJSON(messages, ctx) {
     range: ctx.range || null,
     roles: ctx.roles || {},
     channels: ctx.channels || {},
-    message_count: messages.length,
-    messages,
+    message_count: outMessages.length,
+    messages: outMessages,
   };
   return JSON.stringify(doc, null, 2);
 }
@@ -72,7 +93,7 @@ export function toCSV(messages, ctx = {}) {
         m.author ? m.author.username : "",
         authorLabel(m),
         content,
-        m.attachments.map((a) => a.url).join(" "),
+        m.attachments.map((a) => localAsset(ctx, a.url) || a.url).join(" "),
         m.embeds.map((e) => e.title || e.url || e.type).join(" | "),
         m.reactions.map((r) => `${r.emoji} ${r.count}`).join(" "),
         m.reply_to || "",
@@ -97,13 +118,16 @@ function collapseInline(text) {
     .trim();
 }
 
-function formatAttachmentsInline(list) {
+function formatAttachmentsInline(list, ctx) {
   if (!list || !list.length) return "";
   if (list.length === 1) {
     const a = list[0];
-    return `Attachment${a.spoiler ? ", spoiler" : ""}: ${a.filename} <${a.url}>`;
+    const target = localAsset(ctx, a.url) || a.url;
+    return `Attachment${a.spoiler ? ", spoiler" : ""}: ${a.filename} <${target}>`;
   }
-  const items = list.map((a) => `${a.spoiler ? "[spoiler] " : ""}${a.filename} <${a.url}>`).join(", ");
+  const items = list
+    .map((a) => `${a.spoiler ? "[spoiler] " : ""}${a.filename} <${localAsset(ctx, a.url) || a.url}>`)
+    .join(", ");
   return `Attachments: ${items}`;
 }
 
@@ -125,13 +149,13 @@ function formatEmbedInline(e, rc) {
   return `Embed: ${base}${details.length ? " — " + details.join(" | ") : ""}`;
 }
 
-function formatForwardedInline(f, rc) {
+function formatForwardedInline(f, rc, ctx) {
   const parts = [];
   if (f.content) {
     const text = collapseInline(toPlainText(f.content, rc));
     if (text) parts.push(text);
   }
-  const att = formatAttachmentsInline(f.attachments);
+  const att = formatAttachmentsInline(f.attachments, ctx);
   if (att) parts.push(att);
   for (const e of f.embeds || []) parts.push(formatEmbedInline(e, rc));
   if (f.stickers && f.stickers.length) {
@@ -147,7 +171,7 @@ function formatPollInline(p) {
   return `Poll: ${collapseInline(p.question)}${p.finalized ? " [closed]" : ""}${answers ? " — " + answers : ""}`;
 }
 
-function formatMessageExtras(m, rc, byId) {
+function formatMessageExtras(m, rc, byId, ctx) {
   const extras = [];
 
   if (m.interaction) {
@@ -172,9 +196,9 @@ function formatMessageExtras(m, rc, byId) {
     }
   }
 
-  if (m.forwarded) extras.push(`(${formatForwardedInline(m.forwarded, rc)})`);
+  if (m.forwarded) extras.push(`(${formatForwardedInline(m.forwarded, rc, ctx)})`);
 
-  const att = formatAttachmentsInline(m.attachments);
+  const att = formatAttachmentsInline(m.attachments, ctx);
   if (att) extras.push(`(${att})`);
 
   for (const e of m.embeds) extras.push(`(${formatEmbedInline(e, rc)})`);
@@ -223,7 +247,7 @@ export function toTXT(messages, ctx) {
 
     const bot = m.author && m.author.bot ? " [APP]" : "";
     const content = toPlainText(m.content, rc);
-    const extras = formatMessageExtras(m, rc, byId);
+    const extras = formatMessageExtras(m, rc, byId, ctx);
     let middle = "";
     if (content && extras.length) middle = `${content} - ${extras.join(" - ")}`;
     else if (content) middle = content;

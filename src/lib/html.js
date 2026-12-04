@@ -1,13 +1,28 @@
 // Self-contained HTML export: a chat-log page with light/dark themes and no scripts.
+import { classifyAttachment } from "./attachments.js";
 import { escapeHtml, isJumboable, renderMarkdown, safeUrl, toPlainText } from "./markdown.js";
 import { avatarUrl, buildRenderContext, describeSystemMessage, displayName, initials, isSystemMessage } from "./normalize.js";
-import { colorToHex, emojiUrl, formatDateTime } from "./util.js";
+import { colorToHex, emojiUrl, formatDateTime, lookup } from "./util.js";
 
 const GROUP_WINDOW_MS = 7 * 60 * 1000;
 
 const attr = (v) => escapeHtml(v);
 const src = (url) => escapeHtml(safeUrl(url));
 const ext = `target="_blank" rel="noopener noreferrer"`;
+
+function resolveAsset(url, rc) {
+  if (!url) return "#";
+  const map = rc && rc.localAssets;
+  if (map) {
+    const local = map instanceof Map ? map.get(url) : lookup(map, url);
+    if (typeof local === "string" && /^attachments\/[^\\<>"]+$/.test(local) && !local.includes("..")) {
+      return local.split("/").map(encodeURIComponent).join("/");
+    }
+  }
+  return safeUrl(url);
+}
+
+const asset = (url, rc) => escapeHtml(resolveAsset(url, rc));
 
 function formatSize(bytes) {
   if (!Number.isFinite(bytes)) return "";
@@ -39,17 +54,20 @@ function spoilerWrap(innerHtml) {
 // Attachments, stickers, reactions, polls
 // ---------------------------------------------------------------------------
 
-function renderAttachment(a) {
-  const type = a.content_type || "";
-  const href = src(a.url);
-  const media = src(a.proxy_url || a.url);
+function renderAttachment(a, rc) {
+  const kind = classifyAttachment(a);
+  const href = asset(a.url, rc);
+  const media = asset(a.proxy_url || a.url, rc);
   const alt = attr(a.description || a.filename);
   let html;
-  if (type.startsWith("image/")) {
+  if (kind === "image") {
     html = `<a href="${href}" ${ext}><img class="att-img" src="${media}" alt="${alt}" title="${alt}" loading="lazy"></a>`;
-  } else if (type.startsWith("video/")) {
-    html = `<video class="att-img" src="${media}" controls preload="metadata"></video>`;
-  } else if (type.startsWith("audio/")) {
+  } else if (kind === "video") {
+    html =
+      `<div class="att-video-wrap"><video class="att-img" src="${media}" controls preload="metadata"></video>` +
+      `<div class="att-video-meta"><a href="${href}" ${ext}>${escapeHtml(a.filename)}</a>` +
+      `${a.size ? ` <span class="att-size">(${formatSize(a.size)})</span>` : ""}</div></div>`;
+  } else if (kind === "audio") {
     html =
       `<div class="att-file att-audio"><div class="att-row"><span class="att-icon">🎵</span><div><a href="${href}" ${ext}>${escapeHtml(a.filename)}</a>` +
       `<div class="att-size">${formatSize(a.size)}</div></div></div><audio src="${media}" controls preload="none"></audio></div>`;
@@ -61,17 +79,17 @@ function renderAttachment(a) {
   return a.spoiler ? spoilerWrap(html) : html;
 }
 
-function renderAttachments(list) {
+function renderAttachments(list, rc) {
   if (!list || !list.length) return "";
-  return `<div class="attachments">${list.map(renderAttachment).join("")}</div>`;
+  return `<div class="attachments">${list.map((a) => renderAttachment(a, rc)).join("")}</div>`;
 }
 
-function renderStickers(list) {
+function renderStickers(list, rc) {
   if (!list || !list.length) return "";
   return list
     .map((s) =>
       s.url
-        ? `<img class="sticker" src="${src(s.url)}" alt="${attr(s.name)}" title="${attr(s.name)}" loading="lazy">`
+        ? `<img class="sticker" src="${asset(s.url, rc)}" alt="${attr(s.name)}" title="${attr(s.name)}" loading="lazy">`
         : `<div class="sticker-missing">[Sticker: ${escapeHtml(s.name)}]</div>`
     )
     .join("");
@@ -144,11 +162,11 @@ function renderEmbed(e, rc) {
 
   // Plain image / gif links render as bare media, like Discord.
   if (e.type === "gifv" && e.video) {
-    return `<video class="att-img gifv" src="${src(mediaUrl(e.video))}" autoplay loop muted playsinline></video>`;
+    return `<video class="att-img gifv" src="${asset(mediaUrl(e.video), rc)}" autoplay loop muted playsinline></video>`;
   }
   if ((e.type === "image" || (e.type === "rich" && imageOnly)) && (e.image || e.thumbnail) && imageOnly) {
     const media = mediaUrl(e.image) || mediaUrl(e.thumbnail);
-    return `<a href="${src(e.url || media)}" ${ext}><img class="att-img" src="${src(media)}" alt="" loading="lazy"></a>`;
+    return `<a href="${asset(e.url || media, rc)}" ${ext}><img class="att-img" src="${asset(media, rc)}" alt="" loading="lazy"></a>`;
   }
 
   const color = colorToHex(e.color);
@@ -187,17 +205,17 @@ function renderEmbed(e, rc) {
 
   const isVideo = e.type === "video" && (e.thumbnail || e.video);
   const thumb = !isVideo && e.thumbnail && !e.image
-    ? `<a href="${src(e.thumbnail.url)}" ${ext}><img class="embed-thumbnail" src="${src(mediaUrl(e.thumbnail))}" alt="" loading="lazy"></a>`
+    ? `<a href="${asset(e.thumbnail.url, rc)}" ${ext}><img class="embed-thumbnail" src="${asset(mediaUrl(e.thumbnail), rc)}" alt="" loading="lazy"></a>`
     : "";
 
   let media = "";
   if (e.image) {
-    media = `<a href="${src(e.image.url)}" ${ext}><img class="embed-image" src="${src(mediaUrl(e.image))}" alt="" loading="lazy"></a>`;
+    media = `<a href="${asset(e.image.url, rc)}" ${ext}><img class="embed-image" src="${asset(mediaUrl(e.image), rc)}" alt="" loading="lazy"></a>`;
   } else if (isVideo) {
     const poster = mediaUrl(e.thumbnail);
     media = poster
-      ? `<a class="embed-video" href="${src(e.url || mediaUrl(e.video))}" ${ext}><img src="${src(poster)}" alt="" loading="lazy"><span class="play">▶</span></a>`
-      : `<video class="embed-image" src="${src(mediaUrl(e.video))}" controls preload="metadata"></video>`;
+      ? `<a class="embed-video" href="${asset(e.url || mediaUrl(e.video), rc)}" ${ext}><img src="${asset(poster, rc)}" alt="" loading="lazy"><span class="play">▶</span></a>`
+      : `<video class="embed-image" src="${asset(mediaUrl(e.video), rc)}" controls preload="metadata"></video>`;
   }
 
   let footer = "";
@@ -246,9 +264,9 @@ function renderForwarded(f, rc) {
   return (
     `<div class="forward"><div class="forward-label">↱ <em>Forwarded</em></div>` +
     renderContent(f.content, f.embeds, f.edited_timestamp, rc) +
-    renderAttachments(f.attachments) +
+    renderAttachments(f.attachments, rc) +
     renderEmbeds(f.embeds, rc) +
-    renderStickers(f.stickers) +
+    renderStickers(f.stickers, rc) +
     (f.timestamp ? `<div class="forward-time">${escapeHtml(formatDateTime(f.timestamp))}</div>` : "") +
     `</div>`
   );
@@ -258,9 +276,9 @@ function renderBody(m, rc) {
   return [
     renderContent(m.content, m.embeds, m.edited_timestamp, rc),
     renderForwarded(m.forwarded, rc),
-    renderAttachments(m.attachments),
+    renderAttachments(m.attachments, rc),
     renderEmbeds(m.embeds, rc),
-    renderStickers(m.stickers),
+    renderStickers(m.stickers, rc),
     renderPoll(m.poll, rc),
     m.thread
       ? `<div class="thread-chip">🧵 <strong>${escapeHtml(m.thread.name)}</strong> <span class="muted">${escapeHtml(m.thread.message_count)} messages</span></div>`
@@ -506,6 +524,8 @@ pre.codeblock { margin: 6px 0 0; max-width: 90%; background: var(--code-bg); bor
 
 .attachments, .embeds { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 4px; }
 .att-img { display: block; max-width: min(550px, 100%); max-height: 350px; border-radius: 10px; margin-top: 4px; background: var(--surface); }
+.att-video-wrap { display: flex; flex-direction: column; gap: 3px; max-width: min(550px, 100%); }
+.att-video-meta { font-size: 12px; overflow-wrap: anywhere; }
 .att-file { padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; width: min(432px, 100%); }
 .att-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .att-row a { overflow-wrap: anywhere; font-weight: 500; }
@@ -651,6 +671,7 @@ function renderHero(messages, ctx, rc, people) {
  */
 export function toHTML(messages, ctx, options = {}) {
   const rc = buildRenderContext(messages, ctx);
+  rc.localAssets = ctx.localAssets || null;
   const title = ctx.guild ? `${ctx.guild.name} / #${ctx.channel.name}` : ctx.channel.name;
   const byId = new Map(messages.map((m) => [m.id, m]));
   const parts = [];
@@ -680,7 +701,7 @@ export function toHTML(messages, ctx, options = {}) {
   const chat = `<main class="chat" id="messages">${parts.length ? parts.join("\n") : `<div class="empty">No messages in this export.</div>`}</main>`;
   const head =
     `<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n` +
-    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; media-src https:; style-src 'unsafe-inline'">\n` +
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; style-src 'unsafe-inline'">\n` +
     `<meta name="referrer" content="no-referrer">\n<meta name="generator" content="discord-message-exporter">\n` +
     `<title>${escapeHtml(title)}</title>\n<style>${CSS}</style>`;
 

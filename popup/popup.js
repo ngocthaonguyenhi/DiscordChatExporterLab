@@ -39,6 +39,10 @@ function syncRangeUi() {
   $("custom-range").hidden = selectedRange() !== "custom";
 }
 
+function syncMediaUi() {
+  $("media-options").hidden = !$("save-media").checked;
+}
+
 async function loadSettings() {
   try {
     const { [SETTINGS_KEY]: s } = await chrome.storage.local.get(SETTINGS_KEY);
@@ -48,6 +52,11 @@ async function loadSettings() {
     }
     if (Number.isFinite(s.limit)) $("limit").value = String(s.limit);
     if (typeof s.auto === "boolean") $("auto").checked = s.auto;
+    if (typeof s.saveMedia === "boolean") $("save-media").checked = s.saveMedia;
+    if (Array.isArray(s.mediaTypes)) {
+      for (const box of document.querySelectorAll('input[name="mtype"]')) box.checked = s.mediaTypes.includes(box.value);
+    }
+    if (typeof s.includeEmbeds === "boolean") $("include-embeds").checked = s.includeEmbeds;
     if (typeof s.range === "string") {
       const radio = document.querySelector(`input[name="range"][value="${CSS.escape(s.range)}"]`);
       if (radio) radio.checked = true;
@@ -130,11 +139,13 @@ async function main() {
 
   await loadSettings();
   syncRangeUi();
+  syncMediaUi();
   $("state").hidden = true;
   $("form").hidden = false;
   describeTarget(response.token, loc);
 
   for (const radio of document.querySelectorAll('input[name="range"]')) radio.addEventListener("change", syncRangeUi);
+  $("save-media").addEventListener("change", syncMediaUi);
   for (const el of document.querySelectorAll("input")) {
     el.addEventListener("input", () => showFormError(""));
     el.addEventListener("change", () => showFormError(""));
@@ -143,7 +154,13 @@ async function main() {
   $("form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const formats = [...document.querySelectorAll('input[name="format"]:checked')].map((b) => b.value);
-    if (formats.length === 0) return showFormError("Pick at least one format.");
+    const saveMedia = $("save-media").checked;
+    const mediaTypes = [...document.querySelectorAll('input[name="mtype"]:checked')].map((b) => b.value);
+    const includeEmbeds = $("include-embeds").checked;
+    if (formats.length === 0 && !saveMedia) return showFormError("Pick at least one format or enable attachment archiving.");
+    if (saveMedia && mediaTypes.length === 0 && !includeEmbeds) {
+      return showFormError("Pick at least one attachment type (Images, Videos, Audio, Files, or Embeds).");
+    }
 
     const range = selectedRange();
     let afterMs = null;
@@ -160,7 +177,9 @@ async function main() {
     const auto = $("auto").checked;
 
     $("submit").disabled = true;
-    await chrome.storage.local.set({ [SETTINGS_KEY]: { formats, limit, auto, range } });
+    await chrome.storage.local.set({
+      [SETTINGS_KEY]: { formats, limit, auto, range, saveMedia, mediaTypes, includeEmbeds },
+    });
 
     const params = new URLSearchParams({
       tabId: String(tab.id),
@@ -169,6 +188,9 @@ async function main() {
       formats: formats.join(","),
       limit: String(limit),
       auto: auto ? "1" : "0",
+      media: saveMedia ? "1" : "0",
+      mtypes: mediaTypes.join(","),
+      embeds: includeEmbeds ? "1" : "0",
     });
     if (afterMs) params.set("after", String(afterMs));
     if (beforeMs) params.set("before", String(beforeMs));

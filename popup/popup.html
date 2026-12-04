@@ -69,6 +69,21 @@
       <p class="hint muted">0 = everything in range</p>
     </div>
 
+    <div class="group media-group">
+      <label class="switch">
+        <input type="checkbox" id="save-media">
+        <span class="track" aria-hidden="true"></span>
+        <span>Archive attachments (images, videos, files)</span>
+      </label>
+      <div id="media-options" class="media-chips" hidden>
+        <label class="mchip"><input type="checkbox" name="mtype" value="image" checked><span>Images</span></label>
+        <label class="mchip"><input type="checkbox" name="mtype" value="video" checked><span>Videos</span></label>
+        <label class="mchip"><input type="checkbox" name="mtype" value="audio" checked><span>Audio</span></label>
+        <label class="mchip"><input type="checkbox" name="mtype" value="file" checked><span>Files</span></label>
+        <label class="mchip"><input type="checkbox" id="include-embeds"><span>Embeds &amp; Stickers</span></label>
+      </div>
+    </div>
+
     <label class="switch">
       <input type="checkbox" id="auto" checked>
       <span class="track" aria-hidden="true"></span>

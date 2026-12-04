@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; media-src https:; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; style-src 'unsafe-inline'">
 <meta name="referrer" content="no-referrer">
 <meta name="generator" content="discord-message-exporter">
 <title>Test Server / #general</title>
@@ -160,6 +160,8 @@ pre.codeblock { margin: 6px 0 0; max-width: 90%; background: var(--code-bg); bor
 
 .attachments, .embeds { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 4px; }
 .att-img { display: block; max-width: min(550px, 100%); max-height: 350px; border-radius: 10px; margin-top: 4px; background: var(--surface); }
+.att-video-wrap { display: flex; flex-direction: column; gap: 3px; max-width: min(550px, 100%); }
+.att-video-meta { font-size: 12px; overflow-wrap: anywhere; }
 .att-file { padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; width: min(432px, 100%); }
 .att-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .att-row a { overflow-wrap: anywhere; font-weight: 500; }

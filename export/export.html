@@ -72,7 +72,7 @@
       <!-- Stats -->
       <div class="stats">
         <div class="card stat"><span class="stat-value mono" id="count">0</span><span class="stat-label">Messages</span></div>
-        <div class="card stat"><span class="stat-value mono" id="attachments">0</span><span class="stat-label">Attachments</span></div>
+        <div class="card stat"><span class="stat-value mono" id="attachments">0</span><span class="stat-label" id="attachments-label">Attachments</span></div>
         <div class="card stat"><span class="stat-value mono" id="people">0</span><span class="stat-label">Participants</span></div>
         <div class="card stat"><span class="stat-value mono" id="speed">—</span><span class="stat-label">Messages / sec</span></div>
       </div>
@@ -80,7 +80,7 @@
       <!-- Downloads -->
       <div class="card downloads">
         <div class="downloads-head">
-          <span class="label">Download</span>
+          <span class="label">Messages</span>
           <span id="downloads-hint" class="muted">Available once messages arrive</span>
         </div>
         <div class="dl-grid">
@@ -89,10 +89,43 @@
           <button class="dl" type="button" data-format="csv" disabled><span class="dl-ext">CSV</span><span class="dl-sub">Spreadsheet</span></button>
           <button class="dl" type="button" data-format="txt" disabled><span class="dl-ext">TXT</span><span class="dl-sub">Plain text</span></button>
         </div>
-        <button id="dl-links" class="btn btn-ghost links-btn" type="button" disabled>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
-          <span id="dl-links-label">Attachment links (.txt)</span>
-        </button>
+
+        <div class="media-sec">
+          <div class="downloads-head">
+            <span class="label">Attachments</span>
+            <span id="media-summary" class="muted">Images, videos, audio &amp; files</span>
+          </div>
+          <div class="media-chips" role="group" aria-label="Attachment types">
+            <label class="mchip"><input type="checkbox" name="mtype" value="image" checked><span>Images</span></label>
+            <label class="mchip"><input type="checkbox" name="mtype" value="video" checked><span>Videos</span></label>
+            <label class="mchip"><input type="checkbox" name="mtype" value="audio" checked><span>Audio</span></label>
+            <label class="mchip"><input type="checkbox" name="mtype" value="file" checked><span>Files</span></label>
+            <label class="mchip"><input type="checkbox" id="include-embeds"><span>Embeds</span></label>
+          </div>
+          <div class="media-actions">
+            <button id="dl-media" class="btn btn-primary" type="button" disabled title="Download selected images, videos, audio, and files as a ZIP archive">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+              <span id="dl-media-label">Attachments (.zip)</span>
+            </button>
+            <button id="dl-bundle" class="btn" type="button" disabled title="Complete offline ZIP: selected chat formats rewritten to local ./attachments/ paths + media files">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8"/><path d="M3 8 7 4h10l4 4"/><path d="M12 11v6"/><path d="m9.5 14.5 2.5 2.5 2.5-2.5"/></svg>
+              <span id="dl-bundle-label">Offline Bundle (.zip)</span>
+            </button>
+          </div>
+          <div id="media-box" class="media-box" hidden>
+            <div class="media-box-head">
+              <span id="media-status" class="muted">Downloading attachments…</span>
+              <span id="media-pct" class="mono">0%</span>
+              <button id="media-cancel" class="btn btn-danger media-cancel" type="button">Stop</button>
+            </div>
+            <div class="bar"><div id="media-bar-fill" class="bar-fill"></div></div>
+          </div>
+          <button id="dl-links" class="btn btn-ghost links-btn" type="button" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+            <span id="dl-links-label">Attachment links (.txt)</span>
+          </button>
+        </div>
+
         <ul id="files" class="files"></ul>
       </div>
     </section>
